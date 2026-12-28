@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vigie alertes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#060B0E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone-192.png">
+<title>Vigie alertes</title>
+<style>
+@font-face { font-family: "Vigie Titre"; src: url(vigie-titre.ttf); font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url(IBMPlexSans-Regular.woff2); font-display: swap; }
+:root { color-scheme: dark; --texte: #E9EDE6; --doux: #9DB2B8; --bord: #1C2C33; --accent: #BFE3DD; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; background: radial-gradient(520px 380px at 100% -60px, #14303B, transparent 70%) no-repeat, #060B0E; color: var(--texte); font: 17px/1.5 "IBM Plex Sans", -apple-system, sans-serif; -webkit-text-size-adjust: 100%; }
+main { display: flex; flex-direction: column; justify-content: center; max-width: 420px; min-height: 100vh; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px); }
+img { display: block; width: 84px; height: 84px; border-radius: 19px; margin-bottom: 26px; box-shadow: 0 18px 40px rgba(0,0,0,.5); }
+h1 { font: 400 27px/1.2 "Vigie Titre", sans-serif; margin: 0 0 10px; } p { margin: 0 0 14px; } p, li { color: var(--doux); } ol { margin: 0 0 14px; padding-left: 22px; } li { margin-bottom: 8px; } b { font-weight: 400; color: var(--texte); }
+button { width: 100%; min-height: 52px; margin-top: 8px; font: inherit; color: #0B1B21; background: var(--accent); border: 0; cursor: pointer; } button:disabled { opacity: .6; } :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+textarea { display: block; width: 100%; margin: 4px 0 8px; padding: 12px; font: 16px/1.4 ui-monospace, monospace; color: var(--texte); background: #13232A; border: 1px solid var(--bord); border-radius: 0; resize: none; word-break: break-all; }
+#etat { min-height: 1.5em; margin-top: 14px; } [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main><img src="icone-180.png" alt="Logo de Vigie" width="84" height="84"><h1 id="titre">Vigie alertes</h1><div id="corps"></div><p id="etat" role="status"></p></main>
+<script src="page.js"></script>
+</body>
+</html>
