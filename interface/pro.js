@@ -8,46 +8,17 @@ const allerMode = (m) => document.querySelector(`#mode button[data-m="${m}"]`).c
 
 // Appelée par le script principal à l'ouverture d'un écran
 window.ouvertureModePro = function (m) {
-  if (m === "graphique" && !gp.ticker) ouvrirGraphique(courant && courant.a ? courant.a.ticker : "^FCHI", courant && courant.a ? courant.a.nom : "CAC 40");
-  if (m === "graphique") setTimeout(dessinerGP, 30);
   if (m === "carte") chargerCarte();
   if (m === "marches") chargerMarches();
+  if (PANNEAUX[m] === "poste") ouvrirPoste(m);
   if (m === "dcf" && window.ouvertureDCF) ouvertureDCF();
   if (window.ouvertureOutils2) ouvertureOutils2(m);
-  if (m === "options" && !opEtat.ticker) $("op-contenu").innerHTML = `<p class="note-a">Exemples : Apple (AAPL), Nvidia (NVDA), Tesla (TSLA), Microsoft (MSFT).</p>`;
+  if (window.ouvertureRisque) ouvertureRisque(m);
+  if (window.ouvertureDocuments) ouvertureDocuments(m);
+  if (m === "options" && !opEtat.ticker) chargerOptions("AAPL", "Apple");
 };
 
-// =====================================================================
-// 1. GRAPHIQUE INTERACTIF (bougies, volumes, moyennes mobiles, Bollinger, RSI, comparaison)
-// =====================================================================
-const gp = { ticker: null, nom: "", periode: "1y", type: "bougies", indic: new Set(["mm50", "mm200", "volume"]),
-             donnees: [], debut: 0, fin: 0, comp: [], survol: null, glisse: null };
-const COULEURS_COMP = ["#6EA8FF", "#B48CFF", "#4FD1C5", "#F2A65A"];
-
-async function ouvrirGraphique(ticker, nom) {
-  gp.ticker = ticker; gp.nom = nom || ticker; gp.comp = [];      // avant le changement d'écran (sinon double chargement)
-  if (mode !== "graphique") allerMode("graphique");
-  majCompListe();
-  await chargerGP();
-}
-async function donneesOHLC(t, periode) {
-  const d = await (await fetch(`/api/marche/ohlc/${encodeURIComponent(t)}?periode=${periode}`)).json();
-  if (d.erreur) throw new Error(d.erreur);
-  return d;
-}
-async function chargerGP() {
-  $("gp-titre").textContent = gp.nom;
-  $("gp-sous").textContent = "Chargement…";
-  try {
-    const d = await donneesOHLC(gp.ticker, gp.periode);
-    gp.donnees = d.bougies; gp.devise = d.devise; gp.debut = 0; gp.fin = d.bougies.length - 1;
-    for (const c of gp.comp) c.bougies = (await donneesOHLC(c.ticker, gp.periode)).bougies;
-    const p0 = gp.donnees[0][4], p1 = gp.donnees[gp.donnees.length - 1][4];
-    $("gp-sous").innerHTML = `${echapper(gp.ticker)} · dernier cours <b>${fr(p1)}</b> ${echapper(gp.devise || "")} · sur la période
-      <b class="${sens(p1 / p0 - 1)}">${pctTxt(p1 / p0 - 1)}</b> · ${gp.donnees.length} ${gp.donnees.length > 1500 ? "bougies" : "séances"}`;
-  } catch (e) { $("gp-sous").textContent = e.message || "Données indisponibles."; gp.donnees = []; }
-  dessinerGP();
-}
+// Indicateurs techniques (utilisés par fiche.js)
 function moyenne(c, n) { const r = []; let s = 0; for (let i = 0; i < c.length; i++) { s += c[i]; if (i >= n) s -= c[i - n]; r.push(i >= n - 1 ? s / n : null); } return r; }
 function ecartType(c, n, m) { return c.map((_, i) => { if (i < n - 1) return null; let s = 0; for (let k = i - n + 1; k <= i; k++) s += (c[k] - m[i]) ** 2; return Math.sqrt(s / n); }); }
 function rsi(c, n = 14) {
@@ -60,211 +31,15 @@ function rsi(c, n = 14) {
   return r;
 }
 
-function dessinerGP() {
-  const cv = $("gp-canvas"); if (!cv || !cv.offsetWidth) return;
-  const dpr = window.devicePixelRatio || 1, W = cv.offsetWidth, avecRSI = gp.indic.has("rsi");
-  const H = avecRSI ? 560 : 480; cv.style.height = H + "px";
-  cv.width = W * dpr; cv.height = H * dpr;
-  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-  const D = gp.donnees; if (D.length < 2) return;
-  const C = { texte: couleur("--texte"), doux: couleur("--doux"), bord: couleur("--bord"), or: couleur("--or"),
-              hausse: couleur("--eu"), baisse: couleur("--rouge"), bleu: "#6EA8FF" };
-  const g = 8, d = 64, haut = 12, basPrix = avecRSI ? H - 150 : H - 30, hautRSI = basPrix + 26, basRSI = H - 30;
-  const i0 = gp.debut, i1 = gp.fin, vue = D.slice(i0, i1 + 1), n = vue.length;
-  const larg = (W - g - d) / n, X = (i) => g + (i - i0 + 0.5) * larg;
-  const clot = D.map(b => b[4]);
-  const comparaison = gp.comp.length > 0;
-
-  // Séries affichées (en % depuis le début de la vue si comparaison)
-  let series = [];
-  if (comparaison) {
-    const base = vue[0][4];
-    series.push({ nom: gp.ticker, coul: C.or, pts: vue.map((b, k) => [i0 + k, (b[4] / base - 1) * 100]) });
-    gp.comp.forEach((c, j) => {
-      const map = new Map((c.bougies || []).map(b => [b[0], b[4]]));
-      let dernier = null; const pts = [];
-      vue.forEach((b, k) => { const v = map.get(b[0]) ?? dernier; if (v != null) { dernier = v; pts.push([i0 + k, v]); } });
-      if (pts.length) { const b0 = pts[0][1]; series.push({ nom: c.ticker, coul: COULEURS_COMP[j % 4], pts: pts.map(([i, v]) => [i, (v / b0 - 1) * 100]) }); }
-    });
-  }
-  // Échelle verticale
-  let mn = Infinity, mx = -Infinity;
-  if (comparaison) series.forEach(s => s.pts.forEach(([, v]) => { mn = Math.min(mn, v); mx = Math.max(mx, v); }));
-  else vue.forEach(b => { mn = Math.min(mn, gp.type === "bougies" ? b[3] : b[4]); mx = Math.max(mx, gp.type === "bougies" ? b[2] : b[4]); });
-  const mm = {}; ["mm20", "mm50", "mm200"].forEach(k => { if (gp.indic.has(k)) mm[k] = moyenne(clot, +k.slice(2)); });
-  let bb = null;
-  if (gp.indic.has("bollinger")) { const m20 = moyenne(clot, 20), et = ecartType(clot, 20, m20); bb = { m: m20, h: m20.map((v, i) => v == null ? null : v + 2 * et[i]), b: m20.map((v, i) => v == null ? null : v - 2 * et[i]) }; }
-  if (!comparaison) {
-    Object.values(mm).forEach(s => s.slice(i0, i1 + 1).forEach(v => { if (v != null) { mn = Math.min(mn, v); mx = Math.max(mx, v); } }));
-    if (bb) [bb.h, bb.b].forEach(s => s.slice(i0, i1 + 1).forEach(v => { if (v != null) { mn = Math.min(mn, v); mx = Math.max(mx, v); } }));
-  }
-  const marge = (mx - mn) * 0.06 || 1; mn -= marge; mx += marge;
-  const Y = (v) => haut + (1 - (v - mn) / (mx - mn)) * (basPrix - haut);
-
-  // Grille et étiquettes
-  ctx.font = "11px ui-monospace, SF Mono, Menlo, monospace"; ctx.textBaseline = "middle";
-  for (let k = 0; k <= 5; k++) {
-    const v = mn + (mx - mn) * k / 5, y = Y(v);
-    ctx.strokeStyle = C.bord; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(g, y); ctx.lineTo(W - d, y); ctx.stroke();
-    ctx.fillStyle = C.doux; ctx.textAlign = "left"; ctx.fillText(comparaison ? (v >= 0 ? "+" : "") + fr(v, 0) + " %" : fr(v, v < 10 ? 2 : 0), W - d + 6, y);
-  }
-  ctx.textAlign = "center";
-  const pas = Math.max(1, Math.floor(n / 6));
-  for (let k = 0; k < n; k += pas) {
-    const dt = new Date(vue[k][0]);
-    const lib = n < 140 ? dt.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : dt.toLocaleDateString("fr-FR", { month: "short", year: "2-digit" });
-    ctx.fillStyle = C.doux; ctx.fillText(lib, X(i0 + k), H - 14);
-  }
-
-  // Volumes (en bas de la zone de prix, 18 % de la hauteur)
-  if (gp.indic.has("volume") && !comparaison) {
-    const vmax = Math.max(...vue.map(b => b[5])) || 1, hv = (basPrix - haut) * 0.18;
-    vue.forEach((b, k) => {
-      const h = b[5] / vmax * hv; ctx.fillStyle = (b[4] >= b[1] ? C.hausse : C.baisse) + "40";
-      ctx.fillRect(X(i0 + k) - Math.max(larg * 0.35, 0.5), basPrix - h, Math.max(larg * 0.7, 1), h);
-    });
-  }
-  const ligne = (pts, coul, epais = 1.5, tirets = null) => {
-    ctx.strokeStyle = coul; ctx.lineWidth = epais; ctx.setLineDash(tirets || []); ctx.beginPath(); let commence = false;
-    pts.forEach(([i, v]) => { if (v == null) { commence = false; return; } const x = X(i), y = Y(v); commence ? ctx.lineTo(x, y) : ctx.moveTo(x, y); commence = true; });
-    ctx.stroke(); ctx.setLineDash([]);
-  };
-  const tranche = (s) => s.slice(i0, i1 + 1).map((v, k) => [i0 + k, v]);
-
-  if (comparaison) {
-    ctx.strokeStyle = C.doux; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(g, Y(0)); ctx.lineTo(W - d, Y(0)); ctx.stroke(); ctx.setLineDash([]);
-    series.forEach((s, j) => ligne(s.pts, s.coul, j === 0 ? 2.2 : 1.6));
-  } else {
-    if (bb) {
-      ctx.fillStyle = C.bleu + "14"; ctx.beginPath(); let premier = true;
-      for (let i = i0; i <= i1; i++) if (bb.h[i] != null) { premier ? ctx.moveTo(X(i), Y(bb.h[i])) : ctx.lineTo(X(i), Y(bb.h[i])); premier = false; }
-      for (let i = i1; i >= i0; i--) if (bb.b[i] != null) ctx.lineTo(X(i), Y(bb.b[i]));
-      ctx.fill(); ligne(tranche(bb.h), C.bleu + "90", 1); ligne(tranche(bb.b), C.bleu + "90", 1);
-    }
-    if (gp.type === "bougies") {
-      vue.forEach((b, k) => {
-        const x = X(i0 + k), monte = b[4] >= b[1], coul = monte ? C.hausse : C.baisse;
-        ctx.strokeStyle = coul; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, Y(b[2])); ctx.lineTo(x, Y(b[3])); ctx.stroke();
-        const y1 = Y(Math.max(b[1], b[4])), y2 = Y(Math.min(b[1], b[4])), lc = Math.max(larg * 0.66, 1);
-        ctx.fillStyle = coul; ctx.fillRect(x - lc / 2, y1, lc, Math.max(y2 - y1, 1));
-      });
-    } else {
-      const pts = vue.map((b, k) => [i0 + k, b[4]]);
-      if (gp.type === "zone") {
-        const grad = ctx.createLinearGradient(0, haut, 0, basPrix); grad.addColorStop(0, C.or + "55"); grad.addColorStop(1, C.or + "00");
-        ctx.fillStyle = grad; ctx.beginPath(); ctx.moveTo(X(i0), basPrix);
-        pts.forEach(([i, v]) => ctx.lineTo(X(i), Y(v))); ctx.lineTo(X(i1), basPrix); ctx.fill();
-      }
-      ligne(pts, C.or, 2);
-    }
-    const cmm = { mm20: "#B48CFF", mm50: "#6EA8FF", mm200: "#F2A65A" };
-    Object.entries(mm).forEach(([k, s]) => ligne(tranche(s), cmm[k], 1.4));
-  }
-
-  // RSI
-  let r = null;
-  if (avecRSI && !comparaison) {
-    r = rsi(clot); const YR = (v) => hautRSI + (1 - v / 100) * (basRSI - hautRSI);
-    ctx.fillStyle = C.doux; ctx.textAlign = "left"; ctx.fillText("RSI 14", g + 4, hautRSI - 10);
-    [30, 70].forEach(v => { ctx.strokeStyle = v === 70 ? C.baisse + "88" : C.hausse + "88"; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(g, YR(v)); ctx.lineTo(W - d, YR(v)); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = C.doux; ctx.fillText(v, W - d + 6, YR(v)); });
-    ctx.strokeStyle = "#B48CFF"; ctx.lineWidth = 1.4; ctx.beginPath(); let c0 = false;
-    for (let i = i0; i <= i1; i++) if (r[i] != null) { c0 ? ctx.lineTo(X(i), YR(r[i])) : ctx.moveTo(X(i), YR(r[i])); c0 = true; }
-    ctx.stroke();
-  }
-
-  // Réticule et informations
-  const s = gp.survol;
-  let info = "";
-  if (s != null && s >= i0 && s <= i1) {
-    const b = D[s], x = X(s);
-    ctx.strokeStyle = C.doux; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(x, haut); ctx.lineTo(x, avecRSI ? basRSI : basPrix); ctx.stroke(); ctx.setLineDash([]);
-    const prec = s > 0 ? D[s - 1][4] : b[1], v = b[4] / prec - 1;
-    info = `<span class="l">${new Date(b[0]).toLocaleDateString("fr-FR")}</span>`;
-    if (comparaison) series.forEach(se => { const p = se.pts.find(([i]) => i === s); if (p) info += `<span style="color:${se.coul}">${echapper(se.nom)} ${p[1] >= 0 ? "+" : ""}${fr(p[1], 1)} %</span>`; });
-    else {
-      info += `<span><span class="l">O</span> ${fr(b[1])}</span><span><span class="l">H</span> ${fr(b[2])}</span><span><span class="l">B</span> ${fr(b[3])}</span>
-               <span><span class="l">C</span> ${fr(b[4])}</span><span class="${sens(v)}">${pctTxt(v, 2)}</span>`;
-      if (gp.indic.has("volume")) info += `<span><span class="l">Vol</span> ${fr(b[5] / 1e6, 2)} M</span>`;
-      Object.entries(mm).forEach(([k, se]) => { if (se[s] != null) info += `<span><span class="l">${k.toUpperCase().replace("MM", "MM ")}</span> ${fr(se[s])}</span>`; });
-      if (r && r[s] != null) info += `<span><span class="l">RSI</span> ${fr(r[s], 0)}</span>`;
-    }
-  } else if (!comparaison && Object.keys(mm).length) {
-    info = Object.keys(mm).map(k => `<span style="color:${{ mm20: "#B48CFF", mm50: "#6EA8FF", mm200: "#F2A65A" }[k]}">— ${k.toUpperCase().replace("MM", "MM ")}</span>`).join("")
-         + (bb ? `<span style="color:#6EA8FF">▒ Bollinger</span>` : "");
-  }
-  $("gp-info").innerHTML = info;
-  $("gp-info").style.display = info ? "" : "none";
-}
-
-(function brancherGP() {
-  const cv = $("gp-canvas");
-  const indexSouris = (e) => {
-    const r = cv.getBoundingClientRect(), n = gp.fin - gp.debut + 1, larg = (r.width - 8 - 64) / n;
-    return Math.min(gp.fin, Math.max(gp.debut, gp.debut + Math.floor((e.clientX - r.left - 8) / larg)));
-  };
-  cv.addEventListener("mousemove", (e) => {
-    if (!gp.donnees.length) return;
-    if (gp.glisse) {
-      const r = cv.getBoundingClientRect(), n = gp.glisse.fin - gp.glisse.debut + 1, larg = (r.width - 72) / n;
-      const dec = Math.round((gp.glisse.x - e.clientX) / larg);
-      const debut = Math.min(Math.max(0, gp.glisse.debut + dec), gp.donnees.length - n);
-      gp.debut = debut; gp.fin = debut + n - 1;
-    }
-    gp.survol = indexSouris(e); dessinerGP();
-  });
-  cv.addEventListener("mouseleave", () => { gp.survol = null; gp.glisse = null; dessinerGP(); });
-  cv.addEventListener("mousedown", (e) => { gp.glisse = { x: e.clientX, debut: gp.debut, fin: gp.fin }; cv.style.cursor = "grabbing"; });
-  window.addEventListener("mouseup", () => { gp.glisse = null; cv.style.cursor = "crosshair"; });
-  cv.addEventListener("wheel", (e) => {
-    if (!gp.donnees.length) return;
-    e.preventDefault();
-    const centre = indexSouris(e), n = gp.fin - gp.debut + 1, facteur = e.deltaY > 0 ? 1.15 : 0.87;
-    const nn = Math.min(gp.donnees.length, Math.max(15, Math.round(n * facteur)));
-    const part = (centre - gp.debut) / n;
-    let debut = Math.round(centre - part * nn); debut = Math.min(Math.max(0, debut), gp.donnees.length - nn);
-    gp.debut = debut; gp.fin = debut + nn - 1; dessinerGP();
-  }, { passive: false });
-  cv.addEventListener("dblclick", () => { gp.debut = 0; gp.fin = gp.donnees.length - 1; dessinerGP(); });
-  window.addEventListener("resize", () => { if (mode === "graphique") dessinerGP(); });
-  $("gp-periodes").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return;
-    gp.periode = b.dataset.p; $("gp-periodes").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); chargerGP(); });
-  $("gp-type").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return;
-    gp.type = b.dataset.t; $("gp-type").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); dessinerGP(); });
-  $("gp-indic").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return;
-    const i = b.dataset.i; gp.indic.has(i) ? gp.indic.delete(i) : gp.indic.add(i); b.classList.toggle("on", gp.indic.has(i)); dessinerGP(); });
-  $("gp-comparer").addEventListener("keydown", async (e) => {
-    if (e.key !== "Enter") return;
-    const q = e.target.value.trim(); if (!q) return;
-    const a = (chercher(q)[0]) || { ticker: q.toUpperCase(), nom: q.toUpperCase() };
-    if (a.ticker === gp.ticker || gp.comp.some(c => c.ticker === a.ticker) || gp.comp.length >= 4) return;
-    e.target.value = "";
-    try { gp.comp.push({ ticker: a.ticker, nom: a.nom, bougies: (await donneesOHLC(a.ticker, gp.periode)).bougies }); }
-    catch { return; }
-    majCompListe(); dessinerGP();
-  });
-  $("gp-comp-liste").addEventListener("click", (e) => { const b = e.target.closest("button[data-t]"); if (!b) return;
-    gp.comp = gp.comp.filter(c => c.ticker !== b.dataset.t); majCompListe(); dessinerGP(); });
-  $("voir-graphique").addEventListener("click", () => {
-    if (courant && courant.a) ouvrirGraphique(courant.a.ticker, courant.a.nom);
-  });
-})();
-function majCompListe() {
-  $("gp-comp-liste").innerHTML = gp.comp.length
-    ? `<span class="gp-comp-tag"><i style="background:${couleur("--or")}"></i>${echapper(gp.ticker || "")}</span>` +
-      gp.comp.map((c, j) => `<span class="gp-comp-tag"><i style="background:${COULEURS_COMP[j % 4]}"></i>${echapper(c.ticker)}<button data-t="${echapper(c.ticker)}" title="Retirer" aria-label="Retirer">×</button></span>`).join("")
-      + " (performance en % depuis le début de la période affichée)"
-    : "";
-}
-
 // =====================================================================
 // 2. CARTE DU MARCHÉ (treemap)
 // =====================================================================
 let carteUnivers = "cac";
 function couleurVariation(v) {
-  if (v == null) return "#2A3348";
+  if (v == null) return "#1C2C33";
   const t = Math.max(-1, Math.min(1, v / 0.03));
   const mel = (a, b, k) => a.map((x, i) => Math.round(x + (b[i] - x) * k));
-  const neutre = [26, 34, 54], rouge = [194, 59, 59], vert = [47, 163, 111];
+  const neutre = [43, 48, 54], rouge = [194, 59, 59], vert = [47, 163, 111];
   const c = t < 0 ? mel(neutre, rouge, Math.sqrt(-t)) : mel(neutre, vert, Math.sqrt(t));
   return `rgb(${c.join(",")})`;
 }
@@ -349,12 +124,9 @@ window.addEventListener("resize", () => { if (mode === "carte") chargerCarte(); 
 async function chargerMarches() {
   try {
     const d = await (await fetch("/api/marche/actifs")).json();
-    $("marches-contenu").innerHTML = d.map(g => `<div class="groupe-actifs"><h3>${echapper(g.groupe)}</h3><div class="grille-indices">` +
-      g.actifs.map(a => `<div class="indice" data-c="${echapper(a.code)}" data-n="${echapper(a.nom)}" title="${echapper(a.aide)}">
-        <div class="n">${echapper(a.nom)} <span class="z">${echapper(a.unite)}</span></div>
-        <div class="val">${fr(a.dernier, a.dernier < 10 ? 4 : 2)}</div>
-        <div class="var ${sens(a.var_jour)}">${pctTxt(a.var_jour, 2)} <span class="z">· ${pctTxt(a.var_1an, 0)} sur 1 an · vol. ${fr(a.vol * 100, 0)} %</span></div>
-        ${mini(a.mini)}</div>`).join("") + "</div></div>").join("");
+    $("marches-contenu").innerHTML = `<table class="t-ind t-actifs">` + d.map(g => `<tbody><tr class="groupe"><th>${echapper(g.groupe)}</th><th>Dernier</th><th>Jour</th><th>1 an</th><th title="Ampleur habituelle des variations, ramenée à un an">Volatilité</th><th>Sur 1 an</th></tr>` +
+      g.actifs.map(a => `<tr class="indice" data-c="${echapper(a.code)}" data-n="${echapper(a.nom)}" title="${echapper(a.aide)}"><td>${echapper(a.nom)} <small>${echapper(a.unite)}</small></td>
+        <td>${fr(a.dernier, a.dernier < 10 ? 4 : 2)}</td><td class="${sens(a.var_jour)}">${pctTxt(a.var_jour, 2)}</td><td class="${sens(a.var_1an)}">${pctTxt(a.var_1an, 0)}</td><td>${fr(a.vol * 100, 0)} %</td><td>${mini(a.mini)}</td></tr>`).join("") + "</tbody>").join("") + "</table>";
   } catch { $("marches-contenu").innerHTML = `<p class="erreur">Données indisponibles.</p>`; }
 }
 $("marches-contenu").addEventListener("click", (e) => { const c = e.target.closest(".indice"); if (c) ouvrirGraphique(c.dataset.c, c.dataset.n); });
@@ -390,7 +162,7 @@ async function chargerOptions(ticker, nom, echeance = "") {
     </div>
     <div class="lecture-s">${d.lecture.map(x => `<p>${echapper(x)}</p>`).join("")}</div>
     <h3>Sourire de volatilité</h3><svg id="op-sourire" class="svg-courbes" viewBox="0 0 1000 260" preserveAspectRatio="none" style="height:260px"></svg>
-    <p class="note-a">Volatilité implicite selon le prix d'exercice (calls en or, puts en bleu ; trait vertical : cours actuel).
+    <p class="note-a">Volatilité implicite selon le prix d'exercice (calls en bleu, puts en orange ; trait vertical : cours actuel).
       Si la loi normale de Black-Scholes était exacte, la courbe serait plate : le « sourire » montre que le marché paie plus cher la protection contre les fortes baisses.</p>
     <h3>Chaîne d'options</h3>
     <div style="overflow-x:auto"><table class="t-options"><tr><th colspan="5">Calls (droit d'acheter)</th><th></th><th colspan="5" class="sep">Puts (droit de vendre)</th></tr>
@@ -403,7 +175,7 @@ async function chargerOptions(ticker, nom, echeance = "") {
   dessinerSourire(d);
 }
 function dessinerSourire(d) {
-  const svg = $("op-sourire"), W = 1000, H = 260, g = 56, b = 26, h = 10;
+  const svg = $("op-sourire"), W = Math.max(420, svg.clientWidth || 1000), H = 260, g = 56, b = 26, h = 10;
   const pts = (l) => l.filter(o => o.vol_implicite && o.vol_implicite < 2).map(o => [o.strike, o.vol_implicite * 100]);
   const c = pts(d.calls), p = pts(d.puts), tous = c.concat(p); if (tous.length < 2) { svg.innerHTML = ""; return; }
   const xs = tous.map(t => t[0]), ys = tous.map(t => t[1]);
@@ -415,7 +187,8 @@ function dessinerSourire(d) {
   out += `<line x1="${X(d.cours)}" x2="${X(d.cours)}" y1="${h}" y2="${H - b}" stroke="var(--doux)" stroke-dasharray="4 4"/>`;
   const trace = (l, coul) => l.length ? `<path d="${l.map((t, i) => `${i ? "L" : "M"}${X(t[0])},${Y(t[1])}`).join("")}" fill="none" stroke="${coul}" stroke-width="2"/>` +
     l.map(t => `<circle cx="${X(t[0])}" cy="${Y(t[1])}" r="2.5" fill="${coul}"/>`).join("") : "";
-  svg.innerHTML = out + trace(c, "var(--or)") + trace(p, "#6EA8FF");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = out + trace(c, "var(--s1)") + trace(p, "var(--s2)");
 }
 
 // =====================================================================
@@ -430,7 +203,7 @@ async function afficherCourbeTaux() {
     catch { tauxDonnees = null; z.innerHTML = `<p class="erreur">Données indisponibles.</p>`; return; }
   }
   const T = tauxDonnees, c = T.courbes[tauxChoix] || T.courbes[0];
-  const coul = [couleur("--or"), "#6EA8FF", "#8D94A5", "#4A5470"];
+  const coul = ["var(--s1)", "var(--s2)", "var(--doux)", "var(--bord)"];
   z.innerHTML = `
     <p class="aide">La courbe des taux relie le taux auquel un État emprunte à la durée de l'emprunt (de 3 mois à 30 ans).
       Normalement elle <b>monte</b> : prêter longtemps est plus risqué, donc mieux payé. Quand elle s'<b>inverse</b> (taux courts
@@ -445,7 +218,7 @@ async function afficherCourbeTaux() {
     <div class="lecture-s"><b>Ce qu'il faut retenir</b>${T.lecture.map(x => `<p>${x}</p>`).join("")}</div>
     <p class="note-a">Sources : Trésor américain (FRED) et Banque centrale européenne (courbes des emprunts d'État de la zone euro).</p>`;
   // Courbe : abscisse = échéance (échelle racine carrée pour lisibilité)
-  const svg = $("taux-svg"), W = 1000, H = 300, g = 56, b = 30, h = 12;
+  const svg = $("taux-svg"), W = Math.max(420, svg.clientWidth || 1000), H = Math.max(160, svg.clientHeight || 300), g = 56, b = 30, h = 12;
   const ans = T.annees, xs = ans.map(a => Math.sqrt(a)), xmin = Math.min(...xs), xmax = Math.max(...xs);
   const vals = Object.values(c.instantanes).flat().filter(v => v != null);
   const y0 = Math.floor(Math.min(...vals) * 2) / 2 - 0.25, y1 = Math.ceil(Math.max(...vals) * 2) / 2 + 0.25;
@@ -459,7 +232,7 @@ async function afficherCourbeTaux() {
     out += `<path d="${pts.map((p, i) => `${i ? "L" : "M"}${p[0]},${p[1]}`).join("")}" fill="none" stroke="${coul[j]}" stroke-width="${j === 0 ? 3 : 1.6}"/>`;
     if (j === 0) out += pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${coul[0]}"/><text x="${p[0]}" y="${p[1] - 10}" text-anchor="middle" style="fill:var(--texte)">${fr(serie.filter(v => v != null)[i], 2)}</text>`).join("");
   });
-  svg.innerHTML = out;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = out;
   const ecarts = Object.fromEntries(T.ecarts.map(e => [e.nom, e.points]));
   courbes($("ecart-svg"), ecarts, COULEURS_M, null, { unite: " pt", decimales: 1, depuisZero: false, repere: 0, pointilles: false });
   $("taux-choix").addEventListener("click", (e) => { const bt = e.target.closest("button"); if (!bt) return; tauxChoix = +bt.dataset.i; afficherCourbeTaux(); });
@@ -480,7 +253,8 @@ async function afficherCalendrier() {
   const parJour = {};
   ev.forEach(e => (parJour[e.date] = parJour[e.date] || []).push(e));
   const etoiles = (n) => `<span class="imp">${"●".repeat(imp[n] || 0).split("").map((x, i) => `<span class="${n === "High" ? "r" : "o"}">${x}</span>`).join("")}${"●".repeat(3 - (imp[n] || 0))}</span>`;
-  z.innerHTML = `
+  let tableau = $("cal-palettes"); const neuf = !tableau; if (neuf) { tableau = document.createElement("div"); tableau.id = "cal-palettes"; }
+  z.innerHTML = `<div id="cal-place"></div><h3 class="cal-eco">Rendez-vous économiques</h3>
     <p class="aide">Les rendez-vous qui font bouger les marchés : décisions des banques centrales, chiffres de l'inflation et de
       l'emploi, croissance… Quand un chiffre s'écarte de la <b>prévision</b> des économistes, les marchés réagissent souvent fortement.</p>
     <div class="cal-filtres">
@@ -492,11 +266,8 @@ async function afficherCalendrier() {
         <span>${echapper(e.titre)}${e.titre !== e.titre_original ? ` <span class="note-a">(${echapper(e.titre_original)})</span>` : ""}</span>
         ${etoiles(e.niveau)}<span class="v">prévu <b>${echapper(e.prevision || "—")}</b></span><span class="v">avant <b>${echapper(e.precedent || "—")}</b></span></div>`).join("")).join("")
       || `<p class="note-a">Aucun événement pour ces filtres.</p>`}
-    <h3 style="margin-top:22px">Publications de résultats à venir</h3>
-    <ul class="mini-liste">${(calDonnees.resultats || []).slice(0, 25).map(r => `<li><span><span class="tk">${echapper(r.ticker || "")}</span> ${echapper(r.nom || "")}</span>
-      <span class="note-a">${r.date ? new Date(r.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : ""} ${r.moment || r.heure || ""}
-      ${r.bpa_attendu != null ? `· BPA attendu ${fr(r.bpa_attendu)}` : ""}</span></li>`).join("") || "<li>Aucune donnée.</li>"}</ul>
     <p class="note-a">Heures de Paris. Sources : calendrier public Forex Factory (titres traduits pour les plus courants) et Yahoo Finance.</p>`;
+  $("cal-place").replaceWith(tableau); if (neuf) Palettes.monter(tableau, calDonnees.resultats || []);      // un filtre ne relance pas les palettes
   ["cal-imp", "cal-zone"].forEach(id => {
     const cle = id === "cal-imp" ? "imp" : "zone";
     $(id).querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === calFiltre[cle]));
@@ -518,6 +289,9 @@ const COMMANDES = [
   { c: "CAL", d: "Calendrier économique et résultats", x: "" },
   { c: "OPT AAPL", d: "Options cotées d'une action américaine", x: "" },
   { c: "DCF MC.PA", d: "Modèle DCF complet d'une action (scénarios, DCF inversé, Excel)", x: "DCF" },
+  { c: "DOC MC.PA", d: "Créer un rapport PDF de 8 pages sur une action", x: "" },
+  { c: "VAR", d: "Risque du portefeuille : VaR, contrôle des modèles, stress tests", x: "" },
+  { c: "ALERTES", d: "Mouvements inhabituels sur les marchés", x: "" },
   { c: "SECT", d: "Tableau de bord des secteurs (médianes, classements)", x: "" },
   { c: "ETF CW8.PA", d: "Analyser un ETF (frais, contenu, PEA), ou ETF A B pour comparer", x: "" },
   { c: "PF", d: "Mon portefeuille", x: "+ AAPL : ajouter au portefeuille" },
@@ -542,7 +316,7 @@ function majCmd() {
   else {
     ajouter(v, "Exécuter cette commande", () => executerCmd(v), "Ta saisie");
     COMMANDES.filter(c => c.c.startsWith(mots[0]) && c.c !== V).slice(0, 4).forEach(c => ajouter(c.c, c.d, () => { $("cmd-champ").value = c.c.split(" ")[0] + " "; majCmd(); }));
-    const reste = mots.length > 1 && ["G", "OPT", "DCF", "SIM", "SUIVRE", "+", "COMP"].includes(mots[0]) ? v.split(/\s+/).slice(-1)[0] : v;
+    const reste = mots.length > 1 && ["G", "OPT", "DCF", "DOC", "SIM", "SUIVRE", "+", "COMP"].includes(mots[0]) ? v.split(/\s+/).slice(-1)[0] : v;
     chercher(reste).slice(0, 7).forEach(a => ajouter(a.ticker, `${echapper(a.nom)} <span class="x">${echapper(a.place)}</span>`,
       () => mots.length > 1 ? executerCmd(v.split(/\s+/).slice(0, -1).join(" ") + " " + a.ticker) : (fermerCmd(), allerMode("simple"), lancerAnalyse(a, false)), "Actions"));
   }
@@ -565,6 +339,11 @@ async function executerCmd(texte) {
   if (C === "CARTE") { const u = { CAC: "cac", EU: "eu", EURONEXT: "eu", SP: "sp", US: "sp" }[(args[0] || "CAC").toUpperCase()] || "cac";
     carteUnivers = u; $("carte-univers").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.u === u)); return allerMode("carte"); }
   if (C === "G" || C === "GR" || C === "GRAPHIQUE") { const a = resoudre(args.join(" ")) || { ticker: "^FCHI", nom: "CAC 40" }; return ouvrirGraphique(a.ticker, a.nom); }
+  const poste = { SPEC: "speculateurs", COT: "speculateurs", SAISON: "saisons", SAISONS: "saisons", TEND: "tendances", TENDANCES: "tendances", PUB: "publications", RESULTATS: "publications" }[C];
+  if (poste) { const a = args.length ? resoudre(args.join(" ")) : null; if (a) po.action = a; return allerMode(poste); }
+  if (C === "DOC") { const a = args.length ? resoudre(args.join(" ")) : null; allerMode("documents"); if (a) choisirActionDoc(a); return; }
+  if (C === "VAR" || C === "RISQUE") { allerMode("risque"); return ongletRisque("mesure"); }
+  if (C === "ALERTES" || C === "VIGIE") { allerMode("risque"); return ongletRisque("vigie"); }
   if (C === "SECT" || C === "SECTEURS") return allerMode("secteurs");
   if (C === "ETF") { allerMode("etf"); if (args[0]) { $("etf-a").value = args[0].toUpperCase(); $("etf-b").value = (args[1] || "").toUpperCase(); chargerETF(); } return; }
   if (C === "DCF") { const a = resoudre(args.join(" ")); if (a) return ouvrirDCF(a.ticker, a.nom); return allerMode("dcf"); }
@@ -607,14 +386,15 @@ document.addEventListener("keydown", (e) => {
 // 7. ACCUEIL PERSONNALISABLE
 // =====================================================================
 const BLOCS_ACCUEIL = [
-  { id: "bandeau", nom: "Bandeau défilant des marchés" },
+  { id: "bulletin", nom: "Bulletin de veille, globe et bandeaux" },
+  { id: "places", nom: "Houle et places financières" },
   { id: "marches", nom: "Indices et grand graphique" },
-  { id: "carte", nom: "Carte du marché (CAC 40)" },
-  { id: "agenda", nom: "Agenda économique de la semaine" },
+  { id: "carte", nom: "Carte du marché (CAC 40)", masque: true },
+  { id: "agenda", nom: "Agenda économique de la semaine", masque: true },
   { id: "phares", nom: "Valeurs phares et actualité économique" },
-  { id: "suivi", nom: "Ma liste de suivi" },
-  { id: "fictifs", nom: "Mes portefeuilles fictifs" },
-  { id: "palmares", nom: "Hausses, baisses et actions volatiles" },
+  { id: "suivi", nom: "Ma liste de suivi", masque: true },
+  { id: "fictifs", nom: "Mes portefeuilles fictifs", masque: true },
+  { id: "palmares", nom: "Hausses, baisses et actions volatiles", masque: true },
 ];
 (function construireAccueil() {
   const acc = $("accueil"), enfants = [...acc.children];
@@ -623,10 +403,11 @@ const BLOCS_ACCUEIL = [
     const div = document.createElement("div"); div.className = "bloc-accueil"; div.dataset.bloc = id;
     elements.filter(Boolean).forEach(e => div.appendChild(e)); return div;
   };
-  const intro = trouve(".intro");
+  const intro = trouve(".intro"), vitrine = trouve("#vitrine");      // la visite en images, ouverte par un bouton
   const blocs = {
-    bandeau: envelopper("bandeau", [trouve(".bandeau")]),
-    marches: envelopper("marches", [trouve(".titre-section"), trouve(".grille-indices"), trouve(".grand-graphe")]),
+    bulletin: envelopper("bulletin", [trouve(".bulletin")]),
+    places: envelopper("places", [trouve(".places")]),
+    marches: envelopper("marches", [trouve(".marches")]),
     phares: envelopper("phares", [trouve(".colonnes-a")]),
     palmares: envelopper("palmares", [trouve(".trois-a"), trouve("#note-univers")]),
   };
@@ -638,9 +419,10 @@ const BLOCS_ACCUEIL = [
   blocs.suivi = neuf("suivi", `<div class="titre-section">Ma liste de suivi</div><div class="carte-a"><ul class="mini-liste" id="suivi-mini"><li>Chargement…</li></ul></div>`);
   blocs.fictifs = neuf("fictifs", `<div class="titre-section">Mes portefeuilles fictifs</div><div class="carte-a"><ul class="mini-liste" id="fictifs-mini"><li>Chargement…</li></ul></div>`);
   acc.innerHTML = "";
+  if (vitrine) acc.appendChild(vitrine);
   if (intro) acc.appendChild(intro);
   const perso = document.createElement("div");
-  perso.innerHTML = `<button class="bouton secondaire perso-bouton" id="perso-ouvrir">⚙︎ Personnaliser l'accueil</button><div id="perso-panneau"></div>`;
+  perso.innerHTML = `<button class="bouton secondaire perso-bouton" id="perso-ouvrir">Personnaliser l'accueil</button><div id="perso-panneau"></div>`;
   acc.appendChild(perso);
   window.__blocsAccueil = blocs;
   appliquerAccueil();
@@ -651,14 +433,15 @@ const BLOCS_ACCUEIL = [
 })();
 function lireConfigAccueil() {
   let c; try { c = JSON.parse(localStorage.getItem("accueil") || "null"); } catch {}
-  const defaut = BLOCS_ACCUEIL.map(b => ({ id: b.id, visible: true }));
+  const defaut = BLOCS_ACCUEIL.map(b => ({ id: b.id, visible: !b.masque }));      // accueil court : le reste est dans les menus
   if (!Array.isArray(c)) return defaut;
-  BLOCS_ACCUEIL.forEach(b => { if (!c.some(x => x.id === b.id)) c.push({ id: b.id, visible: true }); });
+  [...BLOCS_ACCUEIL].reverse().forEach(b => { if (!c.some(x => x.id === b.id)) c.unshift({ id: b.id, visible: true }); });
   return c.filter(x => BLOCS_ACCUEIL.some(b => b.id === x.id));
 }
 function appliquerAccueil() {
   const acc = $("accueil"), cfg = lireConfigAccueil();
   cfg.forEach(c => { const el = window.__blocsAccueil[c.id]; if (el) { el.hidden = !c.visible; acc.appendChild(el); } });
+  acc.appendChild($("perso-ouvrir").parentElement);
   const vis = (id) => cfg.find(c => c.id === id)?.visible;
   if (vis("carte") && !$("carte-mini").innerHTML) chargerCarte($("carte-mini"), "cac", true);
   if (vis("agenda")) agendaMini();
@@ -735,23 +518,27 @@ document.addEventListener("keydown", e => {
 // =====================================================================
 // THÈME CLAIR / SOMBRE / AUTOMATIQUE
 // =====================================================================
-const THEMES = { sombre: ["☾", "Thème sombre"], clair: ["☀", "Thème clair"], auto: ["◐", "Thème automatique (suit le Mac)"] };
+const THEMES = { sombre: "Thème sombre", clair: "Thème clair", auto: "Thème automatique" };
 function themeEffectif() {
   const c = localStorage.getItem("theme") || "sombre";
   return c === "clair" || (c === "auto" && matchMedia("(prefers-color-scheme: light)").matches) ? "light" : "dark";
 }
-function appliquerThemeRapport() {
-  try { const d = $("rapport").contentDocument; if (d && d.documentElement) d.documentElement.dataset.theme = themeEffectif(); } catch {}
+function appliquerThemeRapport() {      // même apparence que l'application (rapport.css) ; le fichier exporté n'est pas modifié
+  for (const id of ["rapport", "fi-rapport"]) try {
+    const d = $(id).contentDocument; if (!d || !d.head || !d.querySelector("main")) continue;
+    d.documentElement.dataset.theme = themeEffectif();
+    if (!d.getElementById("style-app")) { const l = d.createElement("link"); l.id = "style-app"; l.rel = "stylesheet"; l.href = "/rapport.css"; d.head.appendChild(l); }
+  } catch {}
 }
 function appliquerTheme() {
   const c = localStorage.getItem("theme") || "sombre";
   document.documentElement.dataset.theme = themeEffectif();
-  const [icone, titre] = THEMES[c];
-  $("bouton-theme").innerHTML = `${icone}<span>${c === "auto" ? "Auto" : c === "clair" ? "Clair" : "Sombre"}</span>`;
-  $("bouton-theme").title = titre + " — clique pour changer";
+  $("bouton-theme").textContent = THEMES[c];
+  $("bouton-theme").title = "Clique pour changer : sombre, clair, ou comme le système";
+  dessinerGG();
   appliquerThemeRapport();
   // Les graphiques dessinés en JavaScript relisent les couleurs du thème
-  if (mode === "graphique" && typeof dessinerGP === "function") dessinerGP();
+  if (window.themeFiche) themeFiche();
   if (mode === "carte" && typeof chargerCarte === "function") chargerCarte();
 }
 $("bouton-theme").addEventListener("click", () => {

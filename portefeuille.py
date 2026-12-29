@@ -263,6 +263,13 @@ def analyser(lignes: list, periode: str = "5y", progression=print, enveloppe: st
     except Exception as erreur:
         reel = {"erreur": str(erreur)}
 
+    progression("Explication de l'écart avec le marché mondial…")
+    try:
+        import attribution
+        attr = attribution.calculer(prix, ref, nb_titres, sect, "Placement sans risque")
+    except Exception as erreur:
+        attr = {"erreur": str(erreur)}
+
     # Bêta du portefeuille par rapport au marché mondial
     r_ref = ref.pct_change().dropna()
     r_val = valeur.pct_change().dropna()
@@ -295,7 +302,7 @@ def analyser(lignes: list, periode: str = "5y", progression=print, enveloppe: st
         "avec_rf": avec_rf, "poids_rf": w_rf,
         "debut": prix.index[0], "fin": prix.index[-1],
         "tableau": tableau, "valeur": valeur, "equipondere": equi, "reference": ref_val,
-        "reequilibre": reequilibre, "derive": derive, "reel": reel,
+        "reequilibre": reequilibre, "derive": derive, "reel": reel, "attribution": attr,
         "stats": {"Portefeuille": stats_serie(valeur), "Rééquilibré chaque année": stats_serie(reequilibre),
                   "Équipondéré": stats_serie(equi),
                   "Marché mondial (MSCI World)": stats_serie(ref_val)},
@@ -438,13 +445,13 @@ def libelle(ticker: str) -> str:
 
 def graphique_evolution(p: dict, fichier: str) -> None:
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.4))
-    ax1.plot(p["valeur"], lw=2, color="#6EA8FF", label="Ton portefeuille")
-    ax1.plot(p["equipondere"], color="#9AA8C7", lw=1, label="Mêmes actions, poids égaux")
-    ax1.plot(p["reference"], color="#8D94A5", lw=1, label="Marché mondial (MSCI World)")
+    ax1.plot(p["valeur"], lw=2, color="#5B9BE0", label="Ton portefeuille")
+    ax1.plot(p["equipondere"], color="#B5C4C7", lw=1, label="Mêmes actions, poids égaux")
+    ax1.plot(p["reference"], color="#9DB2B8", lw=1, label="Marché mondial (MSCI World)")
     ax1.set_title("Valeur du portefeuille (€)")
     ax1.legend(fontsize=8)
     ax1.grid(alpha=0.3)
-    for s, c, lab in [(p["valeur"], "#6EA8FF", "Portefeuille"), (p["reference"], "#8D94A5", "MSCI World")]:
+    for s, c, lab in [(p["valeur"], "#5B9BE0", "Portefeuille"), (p["reference"], "#9DB2B8", "MSCI World")]:
         ax2.plot(p2.serie_drawdown(s) * 100, color=c, label=lab)
     ax2.set_title("Baisse depuis le plus haut (%)")
     ax2.legend(fontsize=8)
@@ -461,22 +468,22 @@ def graphique_markowitz(p: dict, fichier: str) -> None:
     sc = ax.scatter(n[:, 1] * 100, n[:, 0] * 100, c=sharpe, cmap="viridis", s=5, alpha=0.5)
     fig.colorbar(sc, ax=ax, label="Ratio de Sharpe")
     fv, frd = p["frontiere"]
-    ax.plot(fv * 100, frd * 100, color="#ECE8DF", lw=2, label="Frontière efficiente")
+    ax.plot(fv * 100, frd * 100, color="#E9EDE6", lw=2, label="Frontière efficiente")
     for t, x, y in zip(p["tickers"], p["vols"], p["mu"]):
-        ax.scatter(x * 100, y * 100, color="#D4AF6A", s=40, zorder=3)
+        ax.scatter(x * 100, y * 100, color="#C98438", s=40, zorder=3)
         ax.annotate(t, (x * 100, y * 100), fontsize=8, xytext=(4, 3), textcoords="offset points")
     rm, vm = p["perf_min"]
     rs, vs = p["perf_sharpe"]
-    ax.scatter(vm * 100, rm * 100, marker="D", s=90, color="#3BC48F", zorder=4, label="Variance minimale")
-    ax.scatter(vs * 100, rs * 100, marker="*", s=220, color="#FF6B5A", zorder=4, label="Sharpe maximal")
-    ax.scatter(0, RF * 100, marker="s", s=70, color="#8D94A5", zorder=4, label=f"Placement sans risque ({RF:.0%})")
-    ax.scatter(p["vol_portefeuille"] * 100, p["rend_tobin"] * 100, marker="P", s=130, color="#9AA8C7", zorder=5,
+    ax.scatter(vm * 100, rm * 100, marker="D", s=90, color="#46B881", zorder=4, label="Variance minimale")
+    ax.scatter(vs * 100, rs * 100, marker="*", s=220, color="#EE6A5F", zorder=4, label="Sharpe maximal")
+    ax.scatter(0, RF * 100, marker="s", s=70, color="#9DB2B8", zorder=4, label=f"Placement sans risque ({RF:.0%})")
+    ax.scatter(p["vol_portefeuille"] * 100, p["rend_tobin"] * 100, marker="P", s=130, color="#B5C4C7", zorder=5,
                label="Même risque, combinaison optimale (Tobin)")
     ax.scatter(p["vol_portefeuille"] * 100, p["rend_portefeuille"] * 100, marker="o", s=140,
-               facecolors="none", edgecolors="#6EA8FF", linewidths=3, zorder=5, label="Ton portefeuille")
+               facecolors="none", edgecolors="#5B9BE0", linewidths=3, zorder=5, label="Ton portefeuille")
     # Droite de marché des capitaux : du taux sans risque au portefeuille de Sharpe maximal
     xs = np.linspace(0, max(p["vols"].max(), vs, p["vol_portefeuille"]) * 100 * 1.1, 50)
-    ax.plot(xs, RF * 100 + (rs - RF) / vs * xs, ls="--", color="#FF6B5A", lw=1, label="Droite de marché des capitaux")
+    ax.plot(xs, RF * 100 + (rs - RF) / vs * xs, ls="--", color="#EE6A5F", lw=1, label="Droite de marché des capitaux")
     ax.set_xlim(left=-1)
     ax.set_xlabel("Risque : volatilité annualisée (%)")
     ax.set_ylabel("Rendement annualisé historique (%)")
@@ -499,14 +506,14 @@ def graphique_correlation(p: dict, fichier: str) -> None:
     if n <= 12:
         for i in range(n):
             for j in range(n):
-                ax1.text(j, i, f"{c.values[i, j]:.2f}", ha="center", va="center", fontsize=7, color="#10182A")
+                ax1.text(j, i, f"{c.values[i, j]:.2f}", ha="center", va="center", fontsize=7, color="#0B1418")
     fig.colorbar(im, ax=ax1, fraction=0.046)
     ax1.set_title("Corrélations entre les actions")
 
     t = p["tableau"]
     x = np.arange(len(t))
-    ax2.barh(x - 0.2, t["Poids actuel"] * 100, 0.4, label="Poids dans le portefeuille", color="#6EA8FF")
-    ax2.barh(x + 0.2, t["Contribution au risque"] * 100, 0.4, label="Part du risque", color="#FF6B5A")
+    ax2.barh(x - 0.2, t["Poids actuel"] * 100, 0.4, label="Poids dans le portefeuille", color="#5B9BE0")
+    ax2.barh(x + 0.2, t["Contribution au risque"] * 100, 0.4, label="Part du risque", color="#EE6A5F")
     ax2.set_yticks(x, [libelle(i) for i in t.index], fontsize=8)
     ax2.invert_yaxis()
     ax2.set_xlabel("%")
@@ -534,8 +541,8 @@ def graphique_repartition(p: dict, fichier: str) -> None:
 
 def graphique_reequilibrage(p: dict, fichier: str) -> None:
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.4))
-    ax1.plot(p["valeur"], color="#6EA8FF", lw=2, label="Sans rééquilibrage (on ne touche à rien)")
-    ax1.plot(p["reequilibre"], color="#D4AF6A", lw=1.5, label="Rééquilibré chaque 1er janvier")
+    ax1.plot(p["valeur"], color="#5B9BE0", lw=2, label="Sans rééquilibrage (on ne touche à rien)")
+    ax1.plot(p["reequilibre"], color="#C98438", lw=1.5, label="Rééquilibré chaque 1er janvier")
     ax1.set_title("Valeur du portefeuille (€)")
     ax1.legend(fontsize=8)
     ax1.grid(alpha=0.3)
@@ -680,6 +687,7 @@ def generer_html(p: dict, graphiques: dict) -> str:
 
     # 3. Diversification
     pmax, pmin = p["paire_max"], p["paire_min"]
+    h += section_attribution(p)
     h += "<h2>3. Diversification et corrélations</h2>" + ip.notion(
         "<ul><li>La <b>corrélation</b> mesure si deux actions bougent ensemble : +1 = toujours dans le même "
         "sens, 0 = indépendamment, −1 = en sens inverse.</li>"
@@ -784,6 +792,64 @@ def generer_html(p: dict, graphiques: dict) -> str:
     h += graphiques["reequilibrage"]
     h += ip.lexique()
     return h + "</main></body></html>"
+
+
+def section_attribution(p: dict) -> str:
+    """D'où vient l'écart avec le marché mondial : le choix des secteurs, ou celui des actions ?"""
+    import interpretation as ip
+    import interpretation_financiere as ipf
+    a = p.get("attribution")
+    if not a:
+        return ""
+    titre = "<h2 id='attribution'>Pourquoi cet écart avec le marché ?</h2>"
+    if "erreur" in a:
+        return titre + f"<p class='note'>Explication indisponible : {html.escape(a['erreur'])}</p>"
+    pts = lambda x, d=1: f"{x * 100:+.{d}f}".replace(".", ",").replace("-", "−") + "&nbsp;pt" + ("s" if abs(x * 100) >= 2 else "")
+    classe = lambda x: "pos" if x >= 0 else "neg"
+    h = titre + ip.notion(
+        "<p>Battre le marché peut venir de deux décisions. <b>L'effet secteur</b> : avoir plus que l'indice d'un secteur qui a bien "
+        "marché, ou moins d'un secteur qui a mal marché. <b>L'effet actions</b> : avoir choisi, à l'intérieur d'un secteur, des actions "
+        "qui ont fait mieux que lui. Les gérants de fonds se servent de ce calcul (méthode de Brinson-Fachler) pour savoir s'ils sont "
+        "bons dans l'un ou dans l'autre.</p>")
+    t = a["tableau"]
+    vues = t[(t["poids"] > 0) | (t["total"].abs() >= 0.0005)]
+    lignes = "".join(
+        f"<tr><td><b>{html.escape(str(s))}</b></td><td>{ip.pct(l['poids'], 1)}</td><td>{ip.pct(l['poids_indice'], 1)}</td>"
+        f"<td>{ip.pct(l['rendement'], 1, signe=True) if l['poids'] > 0 else '—'}</td>"
+        f"<td>{ip.pct(l['rendement_indice'], 1, signe=True) if s in SECTEURS_INDICE else '—'}</td>"
+        f"<td class='{classe(l['e_secteur'])}'>{pts(l['e_secteur'])}</td><td class='{classe(l['e_actions'])}'>{pts(l['e_actions']) if l['poids'] > 0 else '—'}</td>"
+        f"<td class='{classe(l['total'])}'><b>{pts(l['total'])}</b></td></tr>" for s, l in vues.iterrows())
+    h += ("<div class='carte'><table><tr><th>Secteur</th><th>Ton poids moyen</th><th>Poids dans l'indice</th><th>Tes actions</th><th>Le secteur mondial</th>"
+          "<th>Effet secteur</th><th>Effet actions</th><th>Total</th></tr>" + lignes +
+          f"<tr><td>Imprécision de mesure de l'indice</td><td></td><td></td><td></td><td></td><td></td><td></td><td>{pts(a['imprecision'])}</td></tr>"
+          f"<tr><td><b>Écart avec le marché mondial</b></td><td></td><td></td><td>{ip.pct(a['portefeuille'], 1, signe=True)}</td><td>{ip.pct(a['indice'], 1, signe=True)}</td>"
+          f"<td><b>{pts(a['secteurs'])}</b></td><td><b>{pts(a['actions'])}</b></td><td><b>{pts(a['ecart'])}</b></td></tr></table></div>")
+    haut, bas = t["total"].idxmax(), t["total"].idxmin()
+    ecart, sect, act = a["ecart"], a["secteurs"], a["actions"]
+    phrases = [f"Du {a['debut']:%d/%m/%Y} au {a['fin']:%d/%m/%Y}, ton portefeuille {'dépasse' if ecart >= 0 else 'est en retard sur'} le marché mondial de "
+               f"<b>{pts(abs(ecart)).lstrip('+')}</b>, dividendes compris."]
+    if abs(sect - act) < 0.1 * max(abs(sect), abs(act)):
+        phrases.append(f"Le choix des secteurs ({pts(sect)}) et celui des actions ({pts(act)}) pèsent autant l'un que l'autre.")
+    else:
+        fort, faible = (("des actions", act), ("des secteurs", sect)) if abs(act) > abs(sect) else (("des secteurs", sect), ("des actions", act))
+        phrases.append(f"C'est surtout le choix <b>{fort[0]}</b> qui l'explique ({pts(fort[1])}), davantage que celui {faible[0]} ({pts(faible[1])}).")
+    if t["total"].max() > 0:
+        phrases.append(f"Ce qui a le plus aidé : <b>{html.escape(str(haut))}</b> ({pts(t['total'].max())}).")
+    if t["total"].min() < 0:
+        phrases.append(f"Ce qui a le plus coûté : <b>{html.escape(str(bas))}</b> ({pts(t['total'].min())})"
+                       + (", alors que tu n'en as pas : c'est le prix d'un secteur absent qui a bien marché." if t.loc[bas, "poids"] == 0 else "."))
+    if a["mois"] < 36:
+        phrases.append(f"La période ne dure que {a['mois']} mois : la chance peut encore expliquer une bonne partie de l'écart.")
+    h += ipf.pour_cette_action(phrases).replace("pour cette entreprise", "pour toi")
+    h += (f"<p class='note'>Calcul mois par mois, en supposant les montants investis au début puis conservés. Le poids des secteurs dans l'indice est estimé "
+          f"chaque année à partir de dix ETF sectoriels, qui reproduisent {num_fr(a['r2'] * 100)} % des mouvements quotidiens de l'ETF MSCI World. "
+          "L'immobilier et les actions sans secteur connu sont comparés à l'indice entier.</p>")
+    return h
+
+
+num_fr = lambda x: f"{x:.1f}".replace(".", ",")
+SECTEURS_INDICE = {"Technologie", "Santé", "Finance", "Consommation cyclique", "Consommation de base", "Matériaux", "Industrie", "Énergie",
+                   "Services aux collectivités", "Communication"}
 
 
 def section_suivi_reel(p: dict) -> str:

@@ -121,10 +121,10 @@ def graphique(r: pd.DataFrame, capm: dict, ticker: str, indice: str, fichier: st
     ax1 = fig.add_subplot(grille[0, 0])
     ax1.scatter(r["marche"] * 100, r["action"] * 100, s=4, alpha=0.4)
     x = np.linspace(r["marche"].min(), r["marche"].max(), 50)
-    ax1.plot(x * 100, (capm["alpha_jour"] + capm["beta"] * x) * 100, color="#FF6B5A",
+    ax1.plot(x * 100, (capm["alpha_jour"] + capm["beta"] * x) * 100, color="#EE6A5F",
              label=f"β = {capm['beta']:.2f}   R² = {capm['r2']:.2f}")
-    ax1.axhline(0, color="#8D94A5", lw=0.5)
-    ax1.axvline(0, color="#8D94A5", lw=0.5)
+    ax1.axhline(0, color="#9DB2B8", lw=0.5)
+    ax1.axvline(0, color="#9DB2B8", lw=0.5)
     ax1.set_xlabel(f"Rendement {indice} (%)")
     ax1.set_ylabel(f"Rendement {ticker} (%)")
     ax1.set_title("Droite caractéristique (CAPM)")
@@ -134,21 +134,21 @@ def graphique(r: pd.DataFrame, capm: dict, ticker: str, indice: str, fichier: st
     ax2 = fig.add_subplot(grille[0, 1])
     ax2.pie([capm["r2"], 1 - capm["r2"]],
             labels=["Systématique\n(marché)", "Spécifique\n(diversifiable)"],
-            autopct="%1.0f%%", colors=["#6EA8FF", "#3A4560"])
+            autopct="%1.0f%%", colors=["#5B9BE0", "#3A4560"])
     ax2.set_title("Décomposition de la variance")
 
     # 3. Base 100 action vs marché + bêta glissant
     ax3 = fig.add_subplot(grille[1, :])
     cumul = (1 + r).cumprod() * 100       # R : cumprod(1 + r) * 100
     ax3.plot(cumul["action"], label=ticker)
-    ax3.plot(cumul["marche"], label=indice, color="#8D94A5")
+    ax3.plot(cumul["marche"], label=indice, color="#9DB2B8")
     ax3.set_ylabel("Base 100")
     ax3.legend(loc="upper left")
     ax3.grid(alpha=0.3)
     ax3b = ax3.twinx()                    # 2e axe vertical à droite
-    ax3b.plot(beta_glissant(r), color="#FF6B5A", lw=1, alpha=0.7, label="β glissant 1 an")
-    ax3b.axhline(1, color="#FF6B5A", ls="--", lw=0.5)
-    ax3b.set_ylabel("Bêta", color="#FF6B5A")
+    ax3b.plot(beta_glissant(r), color="#EE6A5F", lw=1, alpha=0.7, label="β glissant 1 an")
+    ax3b.axhline(1, color="#EE6A5F", ls="--", lw=0.5)
+    ax3b.set_ylabel("Bêta", color="#EE6A5F")
     ax3b.legend(loc="lower right")
     ax3.set_title(f"{ticker} vs {indice} et bêta glissant sur 1 an")
 

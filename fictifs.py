@@ -21,6 +21,7 @@ import math
 import threading
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 
 import numpy as np
@@ -33,6 +34,7 @@ FICHIER = chemins.UTILISATEUR / "portefeuilles_fictifs.json"
 REFERENCES = {"^FCHI": "CAC 40", "URTH": "Marché mondial (MSCI World)"}
 _verrou = threading.Lock()
 _cache = {}
+_londres = {}
 
 
 # ---------------------------------------------------------------------------
@@ -77,6 +79,45 @@ def creer(nom: str, capital: float, date_creation: str = None, frais_pct: float 
     return p
 
 
+def composer(nom: str, capital: float, lignes: list) -> dict:
+    """Crée un portefeuille fictif, sans frais, et achète toutes les lignes d'un coup aux derniers cours."""
+    demandes = []
+    for l in lignes[:40]:
+        q = float(l["quantite"])
+        if q < 1 or q != int(q):
+            raise ValueError("La Bourse fictive n'accepte que des actions entières.")
+        demandes.append((str(l["ticker"]).upper(), str(l.get("nom") or l["ticker"])[:120], q))
+    if not demandes:
+        raise ValueError("Aucune action à acheter.")
+
+    def prix(d):
+        try:
+            return cotation(d[0])
+        except Exception:
+            return None
+    with ThreadPoolExecutor(5) as ex:
+        cours = list(ex.map(prix, demandes))
+    if not any(cours):
+        raise ValueError("Yahoo Finance ne répond pas. Réessaie dans quelques minutes.")
+    p = creer(nom, capital, None, 0, 0)
+    reste, tx, absentes = float(capital), [], []
+    for (ticker, nom_action, q), c in zip(demandes, cours):
+        if c:
+            q = min(q, math.floor(reste / c["prix_eur"] + 1e-9))      # le cours a pu monter depuis le calcul
+        if not c or q < 1:
+            absentes.append(nom_action)
+            continue
+        brut = q * c["prix_eur"]
+        reste -= brut
+        tx.append({"id": uuid.uuid4().hex[:8], "date": c["date"], "quand": c["quand"], "sens": "achat", "ticker": ticker,
+                   "nom": nom_action, "quantite": q, "prix": c["prix"], "devise": c["devise"], "fx": c["fx"], "montant_eur": brut, "frais_eur": 0.0})
+    with _verrou:
+        pfs = _lire()
+        _trouver(pfs, p["id"])["transactions"].extend(tx)
+        _ecrire(pfs)
+    return {"id": p["id"], "achetees": len(tx), "absentes": absentes}
+
+
 def supprimer(id_: str) -> None:
     with _verrou:
         _ecrire([p for p in _lire() if p["id"] != id_])
@@ -95,6 +136,13 @@ def annuler_dernier(id_: str) -> None:
 # Cours
 # ---------------------------------------------------------------------------
 def _devise(ticker: str) -> str:
+    if ticker.endswith(".L"):               # à Londres, presque tout cote en pence (GBp), le reste en dollars ou en euros
+        if ticker not in _londres:
+            try:
+                _londres[ticker] = yf.Ticker(ticker).fast_info.get("currency") or "GBp"
+            except Exception:
+                return "GBp"
+        return _londres[ticker]
     try:
         liste = json.loads(chemins.liste_actions().read_text(encoding="utf-8"))
         dev = next((a.get("devise") for a in liste if a["ticker"] == ticker), None)
@@ -108,10 +156,15 @@ def _devise(ticker: str) -> str:
         return "EUR"
 
 
+def _livres(devise: str) -> tuple:
+    """(monnaie, facteur) : 100 pence font une livre."""
+    return ("GBP", 0.01) if devise == "GBp" else (devise, 1.0)
+
+
 def cotation(ticker: str, jour: str = None) -> dict:
     """Prix d'exécution : dernier cours connu (aujourd'hui) ou cours de clôture d'une date passée."""
     ticker = ticker.upper()
-    dev = _devise(ticker)
+    dev, unite = _livres(_devise(ticker))
     aujourd_hui = pd.Timestamp.today().normalize()
     d = pd.Timestamp(jour).normalize() if jour else aujourd_hui
     if d > aujourd_hui:
@@ -134,6 +187,7 @@ def cotation(ticker: str, jour: str = None) -> dict:
             fx = float(f.iloc[-1]) if len(f) else np.nan
     if not prix or math.isnan(prix) or math.isnan(fx):
         raise ValueError(f"Cours indisponible pour {ticker}.")
+    prix *= unite
     return {"ticker": ticker, "prix": prix, "devise": dev, "fx": fx, "prix_eur": prix * fx, "quand": quand,
             "date": d.strftime("%Y-%m-%d")}
 
@@ -198,14 +252,15 @@ def _historiques(tickers: list, debut: pd.Timestamp) -> tuple:
     h = yf.download(tickers, start=debut - pd.Timedelta(days=10), auto_adjust=False, progress=False)["Close"]
     if isinstance(h, pd.Series):
         h = h.to_frame(tickers[0])
-    devises = {t: _devise(t) for t in tickers}
+    unites = {t: _livres(_devise(t)) for t in tickers}
+    devises = {t: u[0] for t, u in unites.items()}
     fx = {}
     for dev in {d for d in devises.values() if d != "EUR"}:
         f = yf.download(f"{dev}EUR=X", start=debut - pd.Timedelta(days=10), progress=False)["Close"].squeeze()
         fx[dev] = f
     eur = pd.DataFrame(index=h.index)
     for t in tickers:
-        s = h[t] if t in h else pd.Series(np.nan, index=h.index)
+        s = h[t] * unites[t][1] if t in h else pd.Series(np.nan, index=h.index)
         if devises[t] != "EUR":
             s = s * fx[devises[t]].reindex(h.index).ffill().bfill()
         eur[t] = s
@@ -234,7 +289,7 @@ def evaluer(p: dict, jusqua: str = None, leger: bool = False) -> dict:
             qte = sum(t["quantite"] * (1 if t["sens"] == "achat" else -1)
                       for t in tx if t["ticker"] == tk and pd.Timestamp(t["date"]) < d_ex)
             if qte > 1e-9:
-                dividendes.append({"date": d_ex, "ticker": tk, "par_action": float(montant), "quantite": qte})
+                dividendes.append({"date": d_ex, "ticker": tk, "par_action": float(montant) * _livres(_devise(tk))[1], "quantite": qte})
 
     if leger:
         cash = p["capital"]

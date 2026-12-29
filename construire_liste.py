@@ -94,6 +94,7 @@ def liste_sp500() -> list:
         "nom": str(l["Security"]),
         "place": "S&P 500",
         "secteur": str(l["GICS Sector"]),
+        "cik": int(l["CIK"]),          # numéro de l'entreprise à la SEC, pour ses comptes officiels
         "devise": "USD",
         "liquidite": 1e12,          # les grandes valeurs US remontent en tête
     } for _, l in df.iterrows()]

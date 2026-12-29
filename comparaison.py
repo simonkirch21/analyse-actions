@@ -27,7 +27,7 @@ import interpretation as ip
 import interpretation_financiere as ipf
 import partie2_performance as p2
 
-COULEURS = ("#6EA8FF", "#D4AF6A")
+COULEURS = ("#5B9BE0", "#C98438")
 
 
 # ---------------------------------------------------------------------------
@@ -194,8 +194,8 @@ def graphique_comptes(a1, a2, fichier):
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.6))
     rot = np.linspace(0.05, 4, 300)
     for niveau in [0.05, 0.10, 0.15, 0.25, 0.40]:
-        ax2.plot(rot, niveau / rot * 100, color="#8D94A5", lw=0.6, ls="--")
-        ax2.text(3.9, niveau / 3.9 * 100, f"Re {niveau:.0%}", fontsize=7, color="#8D94A5", ha="right", va="bottom")
+        ax2.plot(rot, niveau / rot * 100, color="#9DB2B8", lw=0.6, ls="--")
+        ax2.text(3.9, niveau / 3.9 * 100, f"Re {niveau:.0%}", fontsize=7, color="#9DB2B8", ha="right", va="bottom")
     ymax, xmax = 40, 4
     for a, c in zip((a1, a2), COULEURS):
         f = a["fin"]
@@ -216,7 +216,7 @@ def graphique_comptes(a1, a2, fichier):
         if mx.notna().any():
             xmax = max(xmax, mx.max() * 1.15)
     ax1.set_title("Taux de marge (%)")
-    ax1.axhline(0, color="#8D94A5", lw=0.5)
+    ax1.axhline(0, color="#9DB2B8", lw=0.5)
     ax2.set_xlim(0, xmax)
     ax2.set_ylim(0, ymax)
     ax2.set_xlabel("Rotation de l'actif économique")
@@ -240,10 +240,10 @@ def graphique_structure(a1, a2, fichier):
         ax1.plot(x, f["ratios_bfr"]["BFR normatif (jours de CA)"], marker="o", color=c, label=a["ticker"])
         ax2.plot(x, f["solvabilite"]["Levier (DFN / EBE)"], marker="o", color=c, label=a["ticker"])
     ax1.set_title("BFR en jours de chiffre d'affaires")
-    ax2.axhline(3, color="#FF6B5A", ls="--", lw=0.8, label="Norme du cours : 3")
+    ax2.axhline(3, color="#EE6A5F", ls="--", lw=0.8, label="Norme du cours : 3")
     ax2.set_title("Levier : dette nette / EBE (années)")
     for ax in (ax1, ax2):
-        ax.axhline(0, color="#8D94A5", lw=0.5)
+        ax.axhline(0, color="#9DB2B8", lw=0.5)
         ax.legend(fontsize=8)
         ax.grid(alpha=0.3)
     fig.tight_layout()

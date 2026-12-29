@@ -9,3 +9,5 @@ lxml
 requests
 openpyxl
 xhtml2pdf
+reportlab
+cryptography

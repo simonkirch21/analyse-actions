@@ -1,0 +1,16 @@
+TradingView Lightweight Charts™
+Copyright (c) 2025 TradingView, Inc. https://www.tradingview.com/
+Licence Apache 2.0 : LICENCE-lightweight-charts.txt
+
+IBM Plex Sans, Copyright IBM Corp. Licence SIL OFL 1.1 : LICENCE-IBM-Plex.txt
+
+Globe des places financières :
+d3-array 3.2.4, d3-geo 3.1.1, topojson-client 3.1.0 (Mike Bostock et contributeurs), licence ISC : LICENCE-d3-array.txt, LICENCE-d3-geo.txt, LICENCE-topojson-client.txt
+monde-110m.json : world-atlas 2.0.2 (countries-110m), licence ISC : LICENCE-world-atlas.txt. Données Natural Earth, domaine public.
+
+Archivo (The Archivo Project Authors, Omnibus-Type), titres. Licence SIL OFL 1.1 : LICENCE-archivo.txt. https://github.com/Omnibus-Type/Archivo
+vigie-titre.ttf est une version figée d'Archivo (largeur 110, graisse 600) ; vigie-texte.ttf et vigie-texte-gras.ttf sont des versions figées
+d'IBM Plex Sans (graisses 400 et 600), renommées comme le demande la licence, pour les PDF et les graphiques.
+Pavillons du Code international des signaux : dossier pavillons/, d'après nautical-symbols (Karl Norling), licence MIT pour le projet :
+LICENCE-nautical-symbols.txt. Dessins du domaine public (Wikimedia Commons) et flammes numériques CC0 ; couleurs adoucies pour l'application.
+https://github.com/karlnorling/nautical-symbols

@@ -1,0 +1,108 @@
+/* Accueil : la vitrine animée (globe, recherche, Bourses en maquettes, rotative des dépêches) */
+/* deux vues : le tableau de bord d'origine, et la visite en images */
+#accueil:not(.en-images)>#vitrine,#accueil.en-images>:not(#vitrine){display:none!important}#accueil.en-images{padding:0}
+.ac-voir{pointer-events:auto;margin-top:20px;border:1px solid var(--bord);background:color-mix(in srgb,var(--fond) 80%,transparent);color:var(--texte);font:500 14px "IBM Plex Sans";padding:10px 15px;cursor:pointer;border-radius:3px}.ac-voir:hover{border-color:var(--accent)}
+#vt-retour{position:sticky;top:16px;margin:0 0 -40px 24px;display:block;width:max-content;height:40px;z-index:9;border:1px solid var(--vb);background:rgba(var(--vc),.88);color:var(--texte);font:500 14px "IBM Plex Sans";padding:0 15px;cursor:pointer;border-radius:3px}#vt-retour:hover{border-color:var(--accent)}
+/* au lancement, le globe approche */
+@keyframes ac-approche{from{transform:scale(.42);opacity:0}30%{opacity:1}to{transform:none;opacity:1}}.ac-ouvre #globe{animation:ac-approche 2.4s cubic-bezier(.16,.8,.24,1) both}@media(prefers-reduced-motion:reduce){.ac-ouvre #globe{animation:none}}
+#accueil>#vitrine{margin:0;max-width:none;position:relative;--vf:6,11,14;--vc:9,18,22;--v2:#C4D2D3;--vb:#3B525B;--vh1:#10252D;--vh2:#0A161B;font-size:17px;color:var(--texte)}
+:root[data-theme=light] #accueil>#vitrine{--vf:236,244,245;--vc:255,255,255;--v2:#2C4A55;--vb:#8FA9B0;--vh1:#FFFFFF;--vh2:#F3F9F9}
+#vitrine *{box-sizing:border-box}#vitrine .vt-fixe{position:sticky;top:0;height:calc(var(--vh)*100);overflow:hidden}#vitrine .vt-fond{position:absolute;inset:0;z-index:0}
+#vitrine .vt-acces{position:absolute;left:0;right:0;bottom:24px;display:flex;justify-content:center;gap:10px;z-index:7;pointer-events:none}#vitrine .vt-acces button{pointer-events:auto;border:1px solid var(--vb);background:rgba(var(--vc),.88);color:var(--texte);font:500 14.5px "IBM Plex Sans";padding:11px 16px;cursor:pointer;border-radius:3px}#vitrine .vt-acces button:hover{border-color:var(--accent)}
+#vitrine .suggestions{text-align:left;font-size:14px;min-width:0;max-height:min(340px,calc(var(--vh)*36))}#vitrine #bloc3{flex:1;max-width:none;margin:0;position:static}#vitrine form{position:relative}#vitrine #bloc3 input{width:100%;box-shadow:none;border:0;background:none;padding:22px 24px;font-size:19px}
+#vitrine #vt-ciel,#vitrine #vt-gl,#vitrine #vt-points{position:absolute;inset:0;width:100%;height:100%;display:block}
+#vitrine #vt-ciel{z-index:0;background:radial-gradient(80% 75% at 30% 8%,var(--vh1) 0,var(--vh2) 42%,rgb(var(--vf)) 80%)}
+#vitrine #vt-gl{z-index:2}
+#vitrine #vt-points{z-index:3;pointer-events:none}
+#vitrine section{position:relative;z-index:1;height:calc(var(--vh)*190)}
+#vitrine .f{position:sticky;top:0;height:calc(var(--vh)*100);padding:0 40px}
+#vitrine h1,#vitrine h2{font-family:"Vigie Titre",sans-serif;font-weight:400;margin:0;letter-spacing:-.035em;line-height:.92}
+#vitrine .derriere{font-family:"Vigie Titre",sans-serif;font-weight:400;letter-spacing:-.035em;line-height:.92;position:absolute;z-index:1;top:calc(var(--vh)*11);left:0;right:0;text-align:center;font-size:min(calc(var(--vw)*15.2),calc(var(--vh)*30));white-space:nowrap;will-change:transform,opacity}
+#vitrine .devant{z-index:5}
+#vitrine .bloc{position:absolute;z-index:5;will-change:transform,opacity}
+#vitrine .bloc h2{font-size:clamp(38px,calc(var(--vw)*5),88px)}
+#vitrine .bloc p{max-width:35ch;margin:22px 0 0;color:var(--v2);text-shadow:0 1px 12px rgb(var(--vf))}
+#vitrine .nb{font:400 clamp(70px,calc(var(--vw)*11.5),184px)/.86 "Vigie Titre";letter-spacing:-.05em;display:block;margin-bottom:18px}
+#vitrine #vt-s1 .g{left:40px;bottom:54px}
+#vitrine #vt-s1 .d{right:40px;bottom:54px;text-align:right}
+#vitrine #vt-s1 .g p,#vitrine #vt-s1 .d p{margin:0;max-width:22ch}
+#vitrine #vt-s1 p{background:rgba(var(--vf),.9);padding:8px 12px}
+#vitrine #vt-s2 .bloc{left:40px;top:50%;transform:translateY(-50%)}
+#vitrine #vt-s3 .bloc{right:40px;top:50%;transform:translateY(-50%);text-align:right}
+#vitrine #vt-s3 p{margin-left:auto}
+#vitrine .centre{pointer-events:none}
+#vitrine #vt-scene{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+#vitrine #vt-ville{position:absolute;z-index:1;top:calc(var(--vh)*9);left:0;right:0;text-align:center;font:400 min(calc(var(--vw)*15.2),calc(var(--vh)*30))/.92 "Vigie Titre",sans-serif;letter-spacing:-.045em;white-space:nowrap;visibility:hidden;will-change:transform,opacity}
+#vitrine #vt-lueur{position:absolute;z-index:1;left:0;right:0;bottom:calc(var(--vh)*-34);height:calc(var(--vh)*78);visibility:hidden;background:radial-gradient(46% 50% at 50% 50%,rgba(var(--c,70,184,129),.30),rgba(var(--c,70,184,129),.07) 55%,transparent 75%)}
+#vitrine #vt-s5{height:calc(var(--vh)*560)}
+#vitrine #vt-s5 .f::after{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:190px;background:linear-gradient(transparent,rgba(var(--vf),.86) 62%);pointer-events:none}
+#vitrine #vt-s5 .f{touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+#vitrine #vt-s5 .f.tenu{cursor:grabbing}
+#vitrine .coin{position:absolute;bottom:128px}
+#vitrine .coin p{margin:0}
+#vitrine #vt-cote{left:40px;max-width:380px}
+#vitrine #vt-bati{right:40px;max-width:300px;text-align:right}
+#vitrine #vt-ind{font-weight:500;color:var(--texte)}
+#vitrine #vt-der{font:400 clamp(44px,calc(var(--vw)*5),84px)/1 "Vigie Titre";letter-spacing:-.045em;display:block;margin:4px 0 6px;white-space:nowrap}
+#vitrine #vt-evo{font:400 22px "IBM Plex Mono"}
+#vitrine #vt-jour,#vitrine #vt-hor,#vitrine #vt-batt{color:var(--v2);font-size:15px}
+#vitrine #vt-jour{margin-left:12px}
+#vitrine #vt-bat{font-weight:500}
+#vitrine #vt-batt{margin-top:6px!important}
+#vitrine #vt-etat{margin-top:18px!important}
+#vitrine #vt-etat.ouverte{color:var(--eu)}
+#vitrine .entre{animation:entre .5s cubic-bezier(.2,.7,.2,1)}
+@keyframes entre{from{opacity:0;transform:translateY(14px)}}
+#vitrine .rail{position:absolute;left:40px;right:40px;bottom:34px;display:flex;align-items:center;gap:22px}
+#vitrine .rail>div{flex:1;position:relative;padding-top:16px}
+#vitrine .rail i{position:absolute;top:0;left:0;right:0;height:1px;background:var(--vb)}
+#vitrine .rail i+i{height:2px;top:-.5px;background:linear-gradient(90deg,#8C7442,#F1DDAA);transform-origin:0 0}
+#vitrine #vt-villes{display:flex;justify-content:space-between}
+#vitrine #vt-villes button{border:0;background:none;color:var(--doux);font:400 15px "IBM Plex Sans";padding:8px 0;cursor:pointer;min-height:36px}
+#vitrine #vt-villes button:first-child{text-align:left}
+#vitrine #vt-villes button:hover{color:var(--texte)}
+#vitrine #vt-villes button[aria-current=true]{color:var(--texte);font-weight:500}
+#vitrine .fl{width:46px;height:46px;border:1px solid var(--vb);background:rgba(var(--vc),.8);color:var(--texte);font:400 20px/1 "IBM Plex Sans";cursor:pointer;flex:none}
+#vitrine .fl:hover:not(:disabled){border-color:var(--accent)}
+#vitrine .fl:disabled{opacity:.35;cursor:default}
+#vitrine button:focus-visible,#vitrine a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#vitrine #vt-s6{height:calc(var(--vh)*520)}
+#vitrine #vt-cote6{position:absolute;left:40px;top:50%;translate:0 -50%;width:min(calc(var(--vw)*30),420px)}
+#vitrine #vt-cote6 h2{font-size:clamp(34px,calc(var(--vw)*3.6),62px);margin-bottom:34px}
+#vitrine #vt-h6{font:400 clamp(58px,calc(var(--vw)*7.6),122px)/.9 "Vigie Titre";letter-spacing:-.05em;display:block}
+#vitrine #vt-cote6 p{margin:16px 0 28px;color:var(--v2)}
+#vitrine #vt-lire{display:inline-block;background:var(--accent);color:var(--sur-accent);font-weight:500;padding:15px 24px;text-decoration:none}
+#vitrine #vt-lire:hover{background:var(--texte)}
+#vitrine .nav6{display:flex;align-items:center;gap:10px;margin-top:34px;font:400 15px "IBM Plex Mono";color:var(--v2)}
+#vitrine .nav6 span{margin-left:10px}
+#vitrine .feuille{position:absolute;left:44%;right:6%;top:18%;bottom:18%;cursor:pointer}
+#vitrine .cache{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#vitrine #vt-s4{z-index:6}
+#vitrine #vt-s4 .bloc h2{font-size:clamp(40px,calc(var(--vw)*6.4),104px)}
+#vitrine #vt-s4 .bloc{left:0;right:0;top:calc(var(--vh)*30);text-align:center;padding:0 40px}
+#vitrine .vt-b{color:var(--rouge)}
+#vitrine .vt-h{color:var(--eu)}
+#vitrine form{display:flex;max-width:720px;margin:40px auto 0;background:rgba(var(--vc),.82);border:1px solid var(--vb);box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
+#vitrine input{flex:1;min-width:0;padding:22px 24px;border:0;outline:0;background:none;color:var(--texte);font:inherit;font-size:19px}
+#vitrine input::placeholder{color:var(--doux)}
+#vitrine form:focus-within{border-color:var(--accent)}
+#vitrine form button{border:0;padding:0 28px;background:var(--accent);color:var(--sur-accent);font:500 17px "IBM Plex Sans";cursor:pointer}
+#vitrine .ex{margin-top:22px!important;max-width:none!important}
+@media(max-width:1000px){#vitrine .coin{bottom:112px}
+#vitrine #vt-cote{left:24px;max-width:46%}
+#vitrine #vt-bati{right:24px;max-width:46%}
+#vitrine #vt-batt{display:none}
+#vitrine .rail{left:24px;right:24px;gap:12px}
+#vitrine #vt-villes{overflow:hidden}
+#vitrine #vt-villes button{display:none}
+#vitrine #vt-villes button[aria-current=true]{display:block;margin:auto}
+#vitrine #vt-cote6{left:24px;right:24px;top:auto;bottom:34px;translate:none;width:auto}
+#vitrine #vt-s6 .f::after{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:330px;background:linear-gradient(transparent,rgba(var(--vf),.94) 40%);pointer-events:none}
+#vitrine #vt-cote6 h2{display:none}
+#vitrine #vt-h6{font-size:52px}
+#vitrine #vt-cote6 p{margin:8px 0 16px}
+#vitrine .nav6{margin-top:16px}
+#vitrine .feuille{left:5%;right:5%;top:12%;bottom:44%}
+#vitrine #vt-s2 .bloc,#vitrine #vt-s3 .bloc{top:auto;bottom:40px;transform:none;left:40px;right:40px;text-align:left}
+#vitrine #vt-s3 p{margin-left:0}}
+@media(max-width:1000px){#vitrine .vt-acces{bottom:14px}#vitrine #vt-s1 .g,#vitrine #vt-s1 .d{bottom:76px}}

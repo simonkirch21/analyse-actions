@@ -16,16 +16,18 @@ import matplotlib.pyplot as plt # graphiques            (R : plot / ggplot2)
 
 # Style commun à tous les graphiques : thème « salle des marchés », fond sombre identique aux cartes du site
 from cycler import cycler
-FOND_GRAPHIQUE = "#10182A"
+FOND_GRAPHIQUE = "#0B1418"
 plt.rcParams.update({
     "figure.facecolor": FOND_GRAPHIQUE, "axes.facecolor": FOND_GRAPHIQUE, "savefig.facecolor": FOND_GRAPHIQUE,
-    "axes.prop_cycle": cycler(color=["#D4AF6A", "#6EA8FF", "#3BC48F", "#FF6B5A", "#B48CFF", "#F2A65A", "#4FD1C5"]),
-    "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": "#2A3550",
-    "text.color": "#ECE8DF", "axes.labelcolor": "#C9CDD6", "axes.titlecolor": "#ECE8DF",
-    "xtick.color": "#8D94A5", "ytick.color": "#8D94A5", "axes.titleweight": "semibold", "axes.titlesize": 12,
-    "grid.color": "#1E2940", "grid.alpha": 1.0, "legend.frameon": False, "legend.labelcolor": "#C9CDD6",
-    "patch.edgecolor": FOND_GRAPHIQUE, "hatch.color": "#2A3550",
+    "axes.prop_cycle": cycler(color=["#C98438", "#5B9BE0", "#46B881", "#EE6A5F", "#A07FDD", "#C98438", "#2FA594"]),
+    "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": "#2C424B",
+    "text.color": "#E9EDE6", "axes.labelcolor": "#C6D3D3", "axes.titlecolor": "#E9EDE6",
+    "xtick.color": "#9DB2B8", "ytick.color": "#9DB2B8", "axes.titleweight": "semibold", "axes.titlesize": 12,
+    "grid.color": "#1C2C33", "grid.alpha": 1.0, "legend.frameon": False, "legend.labelcolor": "#C6D3D3",
+    "patch.edgecolor": FOND_GRAPHIQUE, "hatch.color": "#2C424B",
 })
+import chemins
+chemins.police_graphiques()
 
 
 def telecharger_prix(ticker: str, periode: str = "5y") -> pd.Series:
@@ -81,12 +83,12 @@ def graphique(prix: pd.Series, rendements: pd.DataFrame, fichier: str) -> None:
     """Deux graphiques : l'évolution du prix et les rendements journaliers."""
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 7), sharex=True)
 
-    ax1.plot(prix.index, prix.values, color="#6EA8FF")
+    ax1.plot(prix.index, prix.values, color="#5B9BE0")
     ax1.set_title(f"{prix.name} — prix de clôture ajusté")
     ax1.set_ylabel("Prix")
     ax1.grid(alpha=0.3)
 
-    ax2.plot(rendements.index, rendements["simple"] * 100, color="#8D94A5", lw=0.6)
+    ax2.plot(rendements.index, rendements["simple"] * 100, color="#9DB2B8", lw=0.6)
     ax2.set_title("Rendements journaliers (%)")
     ax2.set_ylabel("%")
     ax2.grid(alpha=0.3)

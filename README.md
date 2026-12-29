@@ -1,216 +1,169 @@
 <div align="center">
 
-# Analyse Actions
+# Vigie
 
-**Application d'analyse boursière pour débutants et étudiants en finance, écrite en Python.**
+**Analyser une action, valoriser une entreprise et mesurer un risque de marché, avec l'explication de chaque chiffre.**
 
-On tape le nom d'une action et on obtient un rapport complet **et expliqué** : performance, risque, analyse financière des comptes, valorisation par DCF et multiples, note d'analyse comme celles des banques.
+Application Mac et Windows écrite en Python pendant un Master 1 Finance.
 
-[![Version](https://img.shields.io/github/v/release/simonkirch21/analyse-actions?label=version)](https://github.com/simonkirch21/analyse-actions/releases/latest)
-![Mac](https://img.shields.io/badge/macOS-12%2B%20(puce%20Apple)-black?logo=apple)
-![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D6?logo=windows)
-![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+[![Version](https://img.shields.io/github/v/release/simonkirch21/analyse-actions?label=version&color=2B4A52)](https://github.com/simonkirch21/analyse-actions/releases/latest)
+![Mac](https://img.shields.io/badge/macOS-12%2B%20(puce%20Apple)-2B4A52)
+![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-2B4A52)
+![Python](https://img.shields.io/badge/Python-3.11%2B-2B4A52)
 
-[**Télécharger**](https://github.com/simonkirch21/analyse-actions/releases/latest) · [**Page de présentation**](https://simonkirch21.github.io/analyse-actions/) · [Fonctionnalités](#fonctionnalités) · [Installer depuis le code](#installer-depuis-le-code) · [Architecture](#architecture)
+[**Télécharger**](https://github.com/simonkirch21/analyse-actions/releases/latest) · [Page de présentation](https://simonkirch21.github.io/analyse-actions/) · [Méthodes](#méthodes) · [Installer depuis le code](#installer-depuis-le-code) · [Limites](#hypothèses-et-limites)
 
-<img src="docs/images/accueil.jpg" alt="Accueil : tableau de bord des marchés" width="800">
+<img src="docs/images/accueil.jpg" alt="Accueil : le globe des places financières, avec les Bourses reliées quand leurs indices bougent ensemble" width="900">
 
 </div>
 
-> **Avertissement.** Outil pédagogique réalisé dans le cadre d'un Master 1 Finance. Les données proviennent de sources publiques gratuites (Yahoo Finance, FRED, BCE…) et peuvent être inexactes ou retardées. Rien dans cette application ne constitue un conseil en investissement.
+> **Outil pédagogique.** Les données viennent de sources publiques gratuites et peuvent être inexactes ou en retard. Rien ici n'est un conseil en investissement.
 
----
+## Ce que fait Vigie
 
-## En bref
+| | |
+|---|---|
+| **Analyser** | Un rapport complet pour toute action cotée sur Yahoo Finance : performance, risque, comptes, valorisation, résultats publiés, qualité des bénéfices. La recherche propose 7 733 actions. |
+| **Valoriser** | Un modèle DCF modifiable, avec DCF inversé, scénarios et export Excel en formules. |
+| **Mesurer le risque** | Six modèles de VaR rejoués sur 20 ans et contrôlés par des tests statistiques, puis des crises passées appliquées au portefeuille d'aujourd'hui. |
+| **Construire** | Un portefeuille optimal selon un profil, un capital, un nombre d'actions et des marchés. |
+| **Suivre** | Une vingtaine de places financières, taux, inflation, calendrier économique, positions des spéculateurs, ventes à découvert, trafic maritime dans 28 détroits. |
+| **Produire** | Des documents PDF de 8 pages et des classeurs Excel. |
 
-- **7 733 actions** proposées dans la recherche (toutes les places Euronext, toutes les actions cotées aux États-Unis, DAX, FTSE 100 et 250, SMI, IBEX 35, OMX Stockholm 30). Toute autre action cotée dans le monde est trouvée par une **recherche Yahoo Finance en direct**.
-- **Un rapport en 8 parties** pour chaque action, avec pour chaque chiffre : « C'est quoi ? », comment le lire, et des repères.
-- **Note d'analyse** façon banque d'affaires et **modèle DCF complet**, exportable en Excel avec formules.
-- **Marchés, économie, portefeuille, bourse fictive, simulateur, filtre d'actions**, réunis dans une seule application.
-- **Mac et Windows**, thème sombre, clair ou automatique, exports PDF et Excel.
+Chaque notion est expliquée pour un débutant : ce que c'est, comment la lire, et à quoi la comparer.
 
-## Télécharger
+## En images
 
-Sur la [page de présentation](https://simonkirch21.github.io/analyse-actions/) ou dans les [Releases](https://github.com/simonkirch21/analyse-actions/releases/latest) :
+### Une action
 
-| Système | Fichier | Installation |
-|---|---|---|
-| **Mac** (puce Apple, macOS 12+) | `Analyse-Actions.dmg` | Glisser l'app dans Applications. Au premier lancement : clic droit → Ouvrir (l'app n'est pas signée par Apple). |
-| **Windows 10 / 11** | `Analyse-Actions-Windows.zip` | Clic droit → Extraire tout, puis `Analyse Actions.exe`. Si Windows affiche « Windows a protégé votre ordinateur » : Informations complémentaires → Exécuter quand même. |
+<img src="docs/images/action.jpg" alt="Page de l'action LVMH : cours, moyennes mobiles, lien avec les autres marchés et prochains rendez-vous" width="900">
 
-L'application est **autonome** : elle embarque Python et toutes ses bibliothèques. La version Windows est construite et vérifiée automatiquement sur une machine Windows de GitHub (`.github/workflows/windows.yml`) à chaque nouvelle Release.
+Le cours, les marchés qui bougent le plus avec l'action, les prochains rendez-vous et une trentaine de vues, de la VaR jour par jour à la saisonnalité.
 
----
+### Le modèle DCF
 
-## Fonctionnalités
+<img src="docs/images/dcf.jpg" alt="Modèle DCF de LVMH : valeur par action, DCF inversé et projection année par année" width="900">
 
-### 1. Analyser une action
+Les chiffres en bleu sont des hypothèses : on les modifie, tout se recalcule. Le DCF inversé donne la croissance que suppose le cours actuel.
 
-Chaque rapport commence par les **actualités récentes de l'entreprise** et par une **note d'analyse**, puis déroule 8 parties.
+### Le risque
+
+<img src="docs/images/var.jpg" alt="Contrôle des six modèles de VaR sur 5 213 séances" width="900">
+
+Un modèle de VaR n'a de valeur que s'il se trompe aussi souvent qu'il l'annonce. Sur le fonds d'exemple, trois modèles sur six passent les deux tests. La VaR historique échoue : ses erreurs arrivent groupées, pendant les crises.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/note.jpg" alt="Note d'analyse"></td>
-<td width="50%"><img src="docs/images/football.png" alt="Football field"></td>
+<td width="50%"><img src="docs/images/mer.jpg" alt="La mer du risque pendant le krach du Covid"></td>
+<td width="50%"><img src="docs/images/optimal.jpg" alt="Portefeuille optimal : choix du profil, des marchés et du capital"></td>
 </tr>
 <tr>
-<td align="center"><sub>Note d'analyse : verdict, thèse, chiffres clés</sub></td>
-<td align="center"><sub>« Football field » : fourchettes de valeur par méthode</sub></td>
+<td align="center"><sub>La hauteur des vagues suit la volatilité du portefeuille, ici en mars 2020</sub></td>
+<td align="center"><sub>Portefeuille optimal selon le profil et le capital</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/ville.jpg" alt="Les entreprises de Paris en relief"></td>
+<td width="50%"><img src="docs/images/detroits.jpg" alt="Passages de bateaux dans les détroits, comparés à la moyenne"></td>
+</tr>
+<tr>
+<td align="center"><sub>Paris : une tour par entreprise, sa hauteur est sa valeur en Bourse</sub></td>
+<td align="center"><sub>Passages de bateaux dans les détroits, comparés à la moyenne</sub></td>
 </tr>
 </table>
 
-**Note d'analyse**, comme celles des banques : verdict sur la valorisation, thèse rédigée, graphique *football field* (DCF, comparables PER et VE/EBITDA, objectifs des analystes, plus bas et plus haut sur 52 semaines), catalyseurs et risques. Les **chiffres clés sont cliquables** (« d'où vient ce chiffre ? ») : définition, calcul avec les chiffres de l'entreprise, repères et **rang dans le secteur** parmi environ 1 350 entreprises. Le bouton « Note PDF » produit la note sur une page, avec ses sources.
+## Méthodes
 
-| Partie | Contenu | Notions |
+| Thème | Ce qui est calculé |
+|---|---|
+| Performance | CAGR, volatilité, Sharpe, Sortino, Calmar, perte maximale |
+| Lien avec le marché | MEDAF, bêta et alpha avec test de Student, R², Fama-French à 5 facteurs et momentum |
+| VaR | historique, normale, EWMA, GARCH(1,1) de Student, historique filtrée, valeurs extrêmes ; *expected shortfall* à 97,5 % |
+| Contrôle des modèles | tests de Kupiec et de Christoffersen, feux de Bâle ; chaque prévision n'utilise que les données de la veille |
+| Stress tests | 2008, 2011, 2020 et 2022 rejoués sur les poids d'aujourd'hui, scénario libre, choc pétrole |
+| Options | Black-Scholes et grecques, arbre binomial, Monte Carlo risque-neutre, sourire de volatilité |
+| Comptes | SIG, CAF, FR, BFR, trésorerie nette, point mort, ROIC, ROE, effet de levier, Z-score d'Altman, F-score de Piotroski, M-score de Beneish |
+| Valorisation | DCF, CMPC avec bêta ajusté de Blume, Gordon-Shapiro et multiple de sortie, comparables, valorisation historique sur comptes déjà publiés |
+| Portefeuille | Markowitz avec covariances rétrécies (Ledoit et Wolf), contribution au risque, attribution de performance de Brinson-Fachler |
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/football.png" alt="Fourchettes de valeur de LVMH selon chaque méthode"></td>
+<td width="50%"><img src="docs/images/facteurs.png" alt="Exposition de LVMH aux facteurs de Fama-French"></td>
+</tr>
+<tr>
+<td align="center"><sub>La valeur de l'action selon chaque méthode</sub></td>
+<td align="center"><sub>Exposition aux facteurs de Fama-French</sub></td>
+</tr>
+</table>
+
+<details>
+<summary><b>Toutes les fonctions</b></summary>
+
+**Actions** : rapport complet, note d'analyse d'une page, comparaison de deux actions, filtre sur environ 1 350 entreprises, options cotées américaines, concurrents, dirigeants et analystes, dividendes, publications de résultats.
+
+**Marchés** : globe des places financières, villes en relief, détroits, avions en vol, carte du marché (CAC 40, Euronext 100, S&P 500), secteurs, ETF, devises, matières premières, cryptomonnaies, courbe des taux, inflation, chômage, croissance, calendrier économique, positions des spéculateurs, saisons, tendances.
+
+**Placements** : portefeuille en euros avec plus-values, dividendes et impôt estimé (compte-titres ou PEA), portefeuille optimal, liste de suivi avec alertes, bourse fictive, simulateur d'épargne, journal d'investissement.
+
+**Documents** : analyse d'une action ou fiche de risque en PDF de 8 pages, rapport PDF, classeur Excel avec formules.
+
+**Confort** : barre de commandes (⌘K), thème sombre ou clair, musique d'ambiance coupée par défaut, version iPhone sur le Wi-Fi de la maison, notifications chiffrées sans montant ni quantité.
+
+</details>
+
+## Télécharger
+
+| Système | Fichier | Installation |
 |---|---|---|
-| 1. Données | Téléchargement, rendements | prix ajustés, rendements simples et logarithmiques |
-| 2. Performance | Rendement et risque | CAGR, volatilité, Sharpe, Sortino, drawdown, Calmar |
-| 3. Marché | Comparaison à l'indice | CAPM, bêta, alpha (test t), R², tracking error, information ratio, Treynor |
-| 4. Risque | Risque de perte | VaR et CVaR (historique, normale, Cornish-Fisher, Monte Carlo Student), Jarque-Bera, tests de Kupiec et Christoffersen |
-| 5. Technique | Analyse technique | MM 50/200, RSI, Bollinger, MACD, backtest de 3 stratégies avec frais |
-| 6. Simulation | Simulation et options | mouvement brownien géométrique, Black-Scholes et grecques, Monte Carlo risque-neutre, arbre binomial (option américaine) |
-| 8. Analyse financière | Comptes de l'entreprise, selon le plan du cours de M1 | SIG, CAF, marges, effet ciseau, points morts, levier opérationnel ; bilan fonctionnel (FR, BFR, TN), BFR normatif, délais ; FTD, levier DFN/EBE, DSCR, ICR, gearing ; ROIC, ROCE, ROE, effet de levier et effet massue |
-| 9. Valorisation | Valeur et scores | multiples (PER, VE/EBE, P/B, rendement du FCF), CMPC, DCF et sensibilités, consensus des analystes, Z-score d'Altman, F-score de Piotroski |
+| **Mac** (puce Apple, macOS 12 ou plus) | [`Analyse-Actions.dmg`](https://github.com/simonkirch21/analyse-actions/releases/latest/download/Analyse-Actions.dmg) | Glisser l'app dans Applications. Au premier lancement : Réglages Système, Confidentialité et sécurité, « Ouvrir quand même ». |
+| **Windows 10 / 11** | [`Analyse-Actions-Windows.zip`](https://github.com/simonkirch21/analyse-actions/releases/latest/download/Analyse-Actions-Windows.zip) | Clic droit, Extraire tout, puis `Analyse Actions.exe`. Si Windows bloque : Informations complémentaires, Exécuter quand même. |
 
-Chaque rapport contient aussi :
-- **Publications de résultats** : BPA attendu et publié, surprise, réaction du cours le jour même comparée à l'indice, taux de publications au-dessus des attentes, le « paradoxe » (bons résultats mais cours en baisse), prochaine date.
-- **Modèle à facteurs Fama-French** (5 facteurs et momentum, bibliothèque de Kenneth French) : l'« ADN de style » de l'action, alpha et R² comparés au CAPM.
-- **Qualité des bénéfices** : conversion du bénéfice en trésorerie, accruals, M-score de Beneish détaillé, poids du goodwill, dilution ou rachats d'actions.
-- **Dividendes** : historique, croissance sur 5 et 10 ans, années de hausse, taux de distribution, mois de versement, et 10 000 € investis il y a 10 ans avec ou sans réinvestissement.
-- **Qui détient l'action ?** : dirigeants, fonds, transactions des dirigeants.
-- **Concurrents** : 4 entreprises comparables (même industrie, taille proche), avec un bouton « Comparer ».
-- **Exports** : PDF (rapport complet) et Excel (tous les chiffres, une feuille par partie, comptes bruts inclus).
+L'application s'installe sous son nom d'origine, « Analyse Actions ». Elle embarque Python et ses bibliothèques. Elle n'est pas signée par Apple ni par Microsoft, d'où l'avertissement au premier lancement. Le premier chargement des données prend quelques minutes.
 
-**Comparer deux actions** : tous les indicateurs côte à côte, graphiques superposés et conclusion automatique.
-
-### 2. Valoriser : le modèle DCF complet
-
-<img src="docs/images/dcf.jpg" alt="Modèle DCF" width="800">
-
-Accessible par le bouton DCF, par la commande `DCF LVMH`, ou depuis la section Valorisation d'un rapport :
-- projection sur 5 ans du chiffre d'affaires, de l'EBITDA, de l'impôt, des investissements et du BFR jusqu'au FCFF, **chaque hypothèse modifiable** (consensus des analystes pour la croissance à 1-2 ans) ;
-- CMPC détaillé (bêta 5 ans ajusté de Blume) ;
-- valeur terminale par **Gordon-Shapiro** et par **multiple de sortie** des concurrents, avec ce que chaque méthode suppose de l'autre ;
-- pont valeur d'entreprise → capitaux propres → valeur par action diluée ;
-- trois scénarios pondérés, **DCF inversé** (croissance anticipée par le cours), tables de sensibilité ;
-- **export Excel avec formules**.
-
-### 3. Suivre les marchés
-
-- **Accueil, tableau de bord des marchés** : 9 indices (CAC 40, Euro Stoxx 50, DAX, FTSE 100, S&P 500, Nasdaq, Dow Jones, Nikkei, VIX) et 4 repères (pétrole, or, euro/dollar, taux US 10 ans), grand graphique interactif, valeurs phares, plus fortes hausses et baisses du jour, actions les plus volatiles, actualité économique (Le Monde, France 24, La Tribune, Investing). L'accueil est **personnalisable** : blocs à afficher, masquer et réordonner.
-- **Carte du marché** : CAC 40, Euronext 100 ou S&P 500 ; taille = capitalisation, couleur = variation du jour.
-- **Secteurs** : médianes, comparaison à l'ensemble, meilleures et moins bonnes entreprises sur 8 critères, filtre Europe ou S&P 500.
-- **Filtre d'actions** : environ 1 350 entreprises (S&P 500 et Euronext) filtrées par PER, rendement, ROE, marge, dette nette / EBE, croissance, secteur ; profils prêts à l'emploi.
-- **ETF** : frais (et leur coût sur 20 ans), contenu, secteurs, réplication, dividendes, éligibilité PEA, performance ; comparaison de deux ETF.
-- **Options cotées** (actions américaines) : chaîne complète, volatilité implicite, sourire de volatilité, comparaison au prix Black-Scholes.
-- **Devises et matières premières** : change, pétrole, gaz, métaux, céréales, café, cryptomonnaies.
-- **Économie** : inflation, taux directeurs (BCE, Fed), taux à 10 ans (France, Allemagne, États-Unis), chômage, croissance du PIB, avec lecture automatique (taux réel, spread…) ; **courbe des taux** (États-Unis, zone euro) avec détection d'inversion ; **calendrier économique** de la semaine et de la suivante.
-
-### 4. Investir et apprendre
-
-- **Mon portefeuille** : performance en euros (devises converties), comparaison au MSCI World, corrélations, gain de diversification, contribution de chaque action au risque, **frontière efficiente de Markowitz**. Avec la date et le prix d'achat de chaque ligne : plus-values, dividendes reçus, impôt estimé (compte-titres ou PEA), test du rééquilibrage annuel, revenu de dividendes estimé et calendrier mois par mois.
-- **Suivi et agenda** : liste de suivi avec alertes de prix (baisse du jour, plancher, plafond) et **alertes techniques** (passage de la moyenne 200 jours, croisement 50/200, RSI en survente ou surachat), envoyées en notification Mac ou Windows toutes les 15 minutes tant que l'app est ouverte ; agenda des résultats et dividendes.
-- **Bourse fictive** : portefeuilles avec un capital virtuel, ordres au cours réel, frais de courtage, dividendes versés automatiquement, comparaison au CAC 40 et au MSCI World, classement. Un portefeuille peut démarrer dans le passé pour tester une stratégie.
-- **Simulateur** : investissement mensuel sur un indice ou une action depuis une date, comparé à « tout investir au début » et à un livret ; rendement annuel (TRI), pire moment.
-- **Journal d'investissement** : thèse, ce qui ferait changer d'avis, prix visés ; rappelé en tête du rapport.
-
-### 5. Une interface pensée pour aller vite
-
-- **Recherche** : suggestions dès les premières lettres ; ↑ ↓ et Entrée ; filtres Tous / Euronext / États-Unis / Europe ; choix de la période.
-- **Barre de commandes** (⌘K) : `LVMH`, `G LVMH` (graphique), `COMP MC.PA KER.PA`, `DCF LVMH`, `CARTE SP`, `ECO`, `TAUX`, `CAL`, `FX`, `OPT AAPL`, `PF`, `SUIVRE AAPL`, `ACHAT 10 AIR.PA`, `VENTE 5 AIR.PA`, `SIM ^FCHI`, `ACCUEIL`…
-- **Graphique interactif** : bougies, ligne ou zone, volumes, moyennes mobiles 20/50/200, Bollinger, RSI, zoom à la molette, comparaison de jusqu'à 5 actions en %.
-- **Thème sombre, clair ou automatique** (qui suit le système), appliqué aussi aux rapports ; les PDF restent clairs pour l'impression.
-
----
+Le portefeuille, le suivi et le journal restent sur l'ordinateur : ni compte, ni publicité, ni mesure d'audience.
 
 ## Installer depuis le code
-
-Python 3.11 ou plus récent.
 
 ```bash
 git clone https://github.com/simonkirch21/analyse-actions.git
 cd analyse-actions
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt     # Windows : .venv\Scripts\pip install -r requirements.txt
-
-.venv/bin/python app.py                 # ouvre la fenêtre de l'application
-.venv/bin/python app.py --navigateur    # dans le navigateur (utile pour déboguer)
-.venv/bin/python app.py --serveur       # serveur seul : http://localhost:5055
+.venv/bin/pip install -r requirements.txt     # Windows : .venv\Scripts\pip
+.venv/bin/python app.py                       # ouvre l'application
 ```
 
-### En ligne de commande
-
-```bash
-.venv/bin/python analyse_complete.py AAPL
-```
-
-| Option | Exemple | Effet |
-|---|---|---|
-| `--indice` | `--indice ^STOXX50E` | indice de référence (sinon choisi selon la place) |
-| `--periode` | `--periode 10y` | `1y`, `2y`, `5y` (défaut), `10y`, `max` |
-| `--sans-ouvrir` | | ne pas ouvrir le navigateur |
-
-Le rapport est enregistré dans `rapports/TICKER_date.html`. Chaque partie peut aussi être lancée seule (`.venv/bin/python partie4_risque.py AAPL`), de même que `comparaison.py MC.PA KER.PA` et `portefeuille.py MC.PA:2000 AAPL:1500 TTE.PA:1000`.
-
-Exemples de tickers Yahoo Finance : `AAPL` (Apple), `MC.PA` (LVMH), `TTE.PA` (TotalEnergies), `AIR.PA` (Airbus), `SAP.DE` (SAP), `^FCHI` (CAC 40), `^GSPC` (S&P 500).
-
-### Construire l'application
-
-| Commande | Résultat |
-|---|---|
-| `python construire_liste.py` | met à jour la liste des actions (`data/actions.json`) |
-| `python creer_app.py` | installe l'application sur ce Mac, avec sa propre copie du code (macOS interdit aux applications de lire le Bureau sans autorisation) ; les erreurs éventuelles vont dans `app.log` |
-| `python construire_dmg.py` | crée `distribution/Analyse-Actions.dmg` (environ 85 Mo, autonome, avec un `LISEZ-MOI.txt`) |
-| `python construire_windows.py` | crée `distribution/Analyse-Actions-Windows.zip` (à lancer sous Windows ; fait automatiquement par GitHub Actions) |
-
-Les données de l'utilisateur (portefeuille, suivi, rapports, journal) restent sur son ordinateur :
-
-| Système | Dossier |
-|---|---|
-| Mac | `~/Library/Application Support/Analyse Actions` |
-| Windows | `%APPDATA%\Analyse Actions` |
-| Linux | `~/.local/share/Analyse Actions` |
-
-Les rapports y sont enregistrés dans `rapports/`. En lançant directement les fichiers `.py`, tout reste dans le dossier du projet.
-
----
+`app.py --navigateur` ouvre Vigie dans le navigateur. `analyse_complete.py AAPL` produit un rapport en ligne de commande.
 
 ## Architecture
 
-| Fichier | Rôle |
+Python (Flask, pandas, NumPy, SciPy, Matplotlib) pour les calculs, JavaScript sans framework et WebGL pour l'interface, pywebview pour la fenêtre.
+
+| Fichiers | Rôle |
 |---|---|
-| `app.py` | serveur local (Flask) et fenêtre de l'application (pywebview) |
-| `lanceur.py` | démarrage de l'application autonome, écran de chargement immédiat |
-| `chemins.py` | emplacements des fichiers (application en lecture seule, données de l'utilisateur) |
-| `interface/` | l'interface : `index.html`, `pro.js` et `pro.css` (commandes, graphique, carte, marchés, options, accueil), `dcf.js`, `outils2.js` |
-| `analyse_complete.py` | assemblage du rapport HTML |
-| `partie1_donnees.py` … `partie9_valorisation.py` | les 8 parties du rapport (voir le tableau plus haut) |
-| `interpretation.py`, `interpretation_financiere.py`, `interpretation_valorisation.py` | explications pour débutants : résumé en langage courant, « C'est quoi ? », lecture des graphiques, repères (Banque de France 2022), calculateur DCF interactif |
-| `note_analyse.py` | note d'analyse, football field, chiffres clés expliqués, note PDF |
-| `dcf_avance.py` | modèle DCF complet et classeur Excel en formules |
-| `resultats.py`, `facteurs.py`, `qualite.py`, `dividendes.py` | publications de résultats, Fama-French, qualité des bénéfices, dividendes |
-| `comparaison.py`, `portefeuille.py`, `fictifs.py`, `simulateur.py` | comparaison, portefeuille (Markowitz), bourse fictive, investissement mensuel (TRI) |
-| `marche.py`, `secteurs.py`, `base_fondamentale.py`, `etf.py`, `options_cotees.py` | tableau de bord, secteurs, ratios d'environ 1 350 entreprises (mise à jour quotidienne), ETF, options cotées |
-| `macro.py`, `taux.py`, `calendrier.py`, `actualites.py` | économie (FRED, cache de 6 heures), courbe des taux, calendrier économique, actualités (RSS) |
-| `suivi.py`, `journal.py` | liste de suivi, alertes, notifications ; journal d'investissement |
-| `export.py` | exports PDF (xhtml2pdf) et Excel (openpyxl) |
-| `construire_liste.py`, `creer_app.py`, `construire_dmg.py`, `construire_windows.py` | liste des actions et construction de l'application |
+| `app.py`, `lanceur.py`, `chemins.py` | serveur local, fenêtre, emplacements des données |
+| `partie1_donnees.py` … `partie9_valorisation.py`, `analyse_complete.py` | les parties du rapport et leur assemblage |
+| `risque.py`, `vigie.py` | modèles de VaR, tests, stress tests, mouvements inhabituels |
+| `dcf_avance.py`, `comptes.py`, `note_analyse.py` | DCF, valorisation historique, note d'analyse |
+| `optimal.py`, `portefeuille.py`, `attribution.py`, `positions.py` | construction et suivi de portefeuille |
+| `marche.py`, `places.py`, `villes.py`, `flux.py`, `postes.py`, `decouvert.py` | marchés, places, détroits, spéculateurs, ventes à découvert |
+| `macro.py`, `taux.py`, `calendrier.py`, `actualites.py` | économie |
+| `documents.py`, `export.py` | documents PDF et classeurs Excel |
+| `mobile.py`, `push.py`, `telephone.py` | version iPhone et notifications |
+| `interface/` | pages, styles, globe, ville et scènes en relief |
+| `construire_dmg.py`, `construire_windows.py` | fabrication des applications |
 
-**Sources de données** : Yahoo Finance (cours, comptes, consensus, options), FRED (Eurostat, BCE, Fed, OCDE), BCE (courbe des taux), bibliothèque de Kenneth French (facteurs), Forex Factory (calendrier), Euronext et Wikipédia (listes d'actions), flux RSS de la presse économique.
-
----
+**Sources** : Yahoo Finance, FRED, Banque centrale européenne, SEC, CFTC, FINRA, AMF, FMI et université d'Oxford (PortWatch), OpenSky, bibliothèque de Kenneth French, Forex Factory, Euronext, Wikipédia, flux RSS de la presse économique. Les bibliothèques, polices et cartes tierces sont listées avec leurs licences dans [`interface/tiers/NOTICE.txt`](interface/tiers/NOTICE.txt).
 
 ## Hypothèses et limites
 
-- Taux sans risque fixé à 3 % (`TAUX_SANS_RISQUE` dans `partie2_performance.py`).
-- Les indices Yahoo (`^FCHI`, `^GSPC`) sont des indices de prix, sans dividendes, alors que les actions sont en dividendes réinvestis : l'alpha est légèrement surestimé.
-- Les options de la partie 6 sont pricées sans dividende, avec la volatilité historique sur 1 an.
-- Les projections Monte Carlo reposent sur la dérive passée : ce sont des illustrations, pas des prévisions.
-- Analyse financière : comptes IFRS « par fonction » de Yahoo Finance (4 à 5 exercices). La valeur ajoutée, la production de l'exercice et les charges de personnel (présentation PCG « par nature ») ne sont pas disponibles. Point mort : coût des ventes supposé variable, autres charges fixes. Impôt normatif 25 %. Pas de notation ESG. Banques et assurances exclues.
-- DCF simple de la partie 9 : flux de départ = moyenne des 3 derniers flux de trésorerie disponibles ; croissance = croissance passée du chiffre d'affaires (bornée entre 0 et 12 %) ; croissance à l'infini 2 % ; prime de risque 5,5 %. C'est un ordre de grandeur : le calculateur interactif et le modèle DCF complet permettent de tester d'autres hypothèses.
-- Z-score d'Altman : version d'origine pour l'industrie, Z'' pour les services ; calibré sur des entreprises américaines, à interpréter avec prudence.
-- Projet pédagogique : ce n'est pas un conseil d'investissement.
+- **Taux sans risque** fixé à 3 %.
+- **Indices** : ceux de Yahoo n'incluent pas les dividendes, alors que les actions les réinvestissent. L'alpha est donc un peu surestimé.
+- **Comptes** : quatre à cinq exercices sur Yahoo Finance, davantage pour les entreprises américaines suivies par la SEC. Les banques et assurances sont exclues de l'analyse financière.
+- **DCF** : la valeur terminale pèse souvent plus de 70 % du résultat. C'est un ordre de grandeur, pas un prix.
+- **VaR** : passer les tests ne prouve pas qu'un modèle est bon. Le passé est rejoué avec les poids d'aujourd'hui.
+- **Portefeuille optimal** : il décrit cinq ans de passé et ne prédit rien.
+- **Bateaux** : les passages dans les détroits sont des relevés, en retard d'une à deux semaines. Les points qui se déplacent sur les routes sont une estimation du trafic, pas de vrais navires suivis.
 
 <div align="center">
-<sub>Projet réalisé dans le cadre d'un Master 1 Finance · Voir aussi <a href="https://github.com/simonkirch21/quant-projects">quant-projects</a> (pricer d'options, backtester, modèle de risque, stratégie robuste)</sub>
+<sub>Projet réalisé pendant un Master 1 Finance · Voir aussi <a href="https://github.com/simonkirch21/quant-projects">quant-projects</a></sub>
 </div>

@@ -242,7 +242,7 @@ def graphique(v: dict, ticker: str, fichier: str) -> None:
     if d:
         noms = [f"An {t}" for t in range(1, HORIZON + 1)] + ["Valeur\nterminale"]
         vals = [x / 1e9 for x in d["flux_actualises"]] + [d["vt_actualisee"] / 1e9]
-        couleurs = ["#6EA8FF"] * HORIZON + ["#6B7FA8"]
+        couleurs = ["#5B9BE0"] * HORIZON + ["#7F8890"]
         ax1.bar(noms, vals, color=couleurs)
         ax1.set_ylabel(f"Md {v['devise_compta']} (actualisés)")
         ax1.set_title(f"D'où vient la valeur DCF ? (valeur terminale = {d['part_vt']:.0%})")
@@ -252,13 +252,13 @@ def graphique(v: dict, ticker: str, fichier: str) -> None:
         ax1.axis("off")
 
     c = v["consensus"]
-    barres = [("Cours actuel", v["cours"], "#ECE8DF"), ("Valeur DCF", v["valeur_action"], "#6EA8FF"),
-              ("Objectif bas analystes", c["Objectif bas"], "#2A3A5C"),
-              ("Objectif moyen analystes", c["Objectif de cours moyen"], "#6EA8FF"),
-              ("Objectif haut analystes", c["Objectif haut"], "#2A3A5C")]
+    barres = [("Cours actuel", v["cours"], "#E9EDE6"), ("Valeur DCF", v["valeur_action"], "#5B9BE0"),
+              ("Objectif bas analystes", c["Objectif bas"], "#355563"),
+              ("Objectif moyen analystes", c["Objectif de cours moyen"], "#5B9BE0"),
+              ("Objectif haut analystes", c["Objectif haut"], "#355563")]
     barres = [(n, x, col) for n, x, col in barres if x is not None and pd.notna(x)]
     ax2.barh([n for n, _, _ in barres], [x for _, x, _ in barres], color=[col for _, _, col in barres])
-    ax2.axvline(v["cours"], color="#ECE8DF", ls="--", lw=0.8)
+    ax2.axvline(v["cours"], color="#E9EDE6", ls="--", lw=0.8)
     for i, (_, x, _) in enumerate(barres):
         ax2.text(x, i, f" {x:,.2f}".replace(",", " "), va="center", fontsize=9)
     ax2.invert_yaxis()

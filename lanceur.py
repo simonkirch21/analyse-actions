@@ -17,20 +17,11 @@ import webview
 import chemins
 
 CHARGEMENT = """<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><style>
-:root { color-scheme: light dark; }
-body { margin: 0; height: 100vh; display: flex; align-items: center; justify-content: center;
-       font: 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0A0F1C; color: #ECE8DF; }
-@media (prefers-color-scheme: dark) { body { background: #0A0F1C; color: #ECE8DF; } p { color: #8D94A5; }
-  .roue { border-color: #D4AF6A33 !important; border-top-color: #D4AF6A !important; } }
-h1 { font-family: "New York", ui-serif, Cambria, Georgia, serif; font-weight: 600; }
-.boite { text-align: center; max-width: 440px; }
-h1 { font-size: 26px; margin: 0 0 8px; }
-p { color: #8D94A5; line-height: 1.5; }
-.roue { width: 34px; height: 34px; margin: 22px auto; border: 3px solid #D4AF6A33; border-top-color: #D4AF6A;
-        border-radius: 50%; animation: t 0.9s linear infinite; }
-@keyframes t { to { transform: rotate(360deg); } }
-</style></head><body><div class="boite"><h1>Analyse Actions</h1><div class="roue"></div>
-<p id="m">Démarrage…</p>
+body { margin: 0; height: 100vh; display: flex; align-items: center; justify-content: center; overflow: hidden;
+       font: 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #060B0E; color: #E9EDE6; }
+.boite { text-align: center; max-width: 440px; position: relative; }
+h1 { font-size: 26px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; margin: 0 0 10px; } p { color: #9DB2B8; line-height: 1.5; margin: 6px 0; }
+</style></head><body><div class="boite"><h1>Vigie</h1><p id="m">Démarrage…</p>
 <p style="font-size:13px">Au tout premier lancement, la préparation peut prendre jusqu'à une minute.
 Les fois suivantes, l'application s'ouvre en quelques secondes.</p></div></body></html>"""
 
@@ -59,6 +50,8 @@ def demarrer(fenetre):
     import base_fondamentale
     import suivi
     base_fondamentale.charger()          # base de ratios (filtre, concurrents), une fois par jour
+    app.telephone.demarrer()
+    app.mobile.demarrer()
     suivi.demarrer_surveillance()        # alertes de la liste de suivi
     for _ in range(100):            # attend que le serveur réponde
         try:
@@ -85,7 +78,7 @@ def verifier(fichier_resultat: str) -> int:
 
     import importlib
     for m in ("app", "analyse_complete", "dcf_avance", "note_analyse", "resultats", "qualite", "facteurs",
-              "dividendes", "secteurs", "etf", "journal", "portefeuille", "comparaison", "export", "suivi", "marche"):
+              "dividendes", "risque", "vigie", "fiche", "places", "villes", "flux", "positions", "avis", "telephone", "push", "mobile", "postes", "comptes", "decouvert", "attribution", "documents", "secteurs", "etf", "journal", "portefeuille", "comparaison", "export", "suivi", "marche"):
         test(f"import {m}", lambda m=m: importlib.import_module(m) and None)
     import app
     client = app.app.test_client()
@@ -101,6 +94,11 @@ def verifier(fichier_resultat: str) -> int:
         import matplotlib.pyplot as plt
         fig, ax = plt.subplots(); ax.plot([1, 2, 3]); b = io.BytesIO(); fig.savefig(b); plt.close(fig); return len(b.getvalue())
     test("graphique (matplotlib)", graphique)
+    def document():
+        import documents
+        m = documents.Mise("sombre")
+        return len(documents.assembler([[m.t("Test − β σ √t", "h1"), m.tableau([["a", "b"], ["1", "2"]])]], m, "Test", "Test"))
+    test("document (reportlab)", document)
     test("dossier des données", lambda: str(chemins.DONNEES))
     # Données de marché : informatif (les serveurs de GitHub sont parfois limités par Yahoo)
     try:
@@ -119,7 +117,7 @@ if __name__ == "__main__":
     if "--verifier" in sys.argv:
         sys.exit(verifier(sys.argv[sys.argv.index("--verifier") + 1]))
     chemins.UTILISATEUR.mkdir(parents=True, exist_ok=True)
-    fenetre = webview.create_window("Analyse Actions", html=CHARGEMENT, width=1300, height=880,
+    fenetre = webview.create_window("Vigie", html=CHARGEMENT, width=1300, height=880,
                                     min_size=(900, 600))
     webview.start(demarrer, fenetre, private_mode=False,
                   storage_path=str(chemins.UTILISATEUR / "navigateur"))

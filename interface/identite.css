@@ -1,0 +1,119 @@
+/* Identité de Vigie : carte marine, pavillons, lettrage de bord (chargé après vigie.css) */
+@font-face { font-family: "Vigie Titre"; src: url(tiers/vigie-titre.ttf); }
+:root[data-theme="light"] { --sable-logo: #C2A34F; }
+:root { --lettrage: "Vigie Titre", "IBM Plex Sans", sans-serif; }
+.marque, h1, h2, h3, .panneau-pf h2, .titre-section, .gg-tete .t, .fi-tete h2, .fi-section h2, .fi-section h3, .fi-cote summary, .carte-a h3, .t-actifs .groupe th:first-child, .t-ind .gl-g th, #ch-titre, .fi-outils > b { font-family: var(--lettrage) !important; font-weight: 400 !important; font-synthesis: none; letter-spacing: -.008em; }
+.panneau-pf h2 { font-size: 24px; line-height: 1.25; } .panneau-pf h3, .carte-a h3 { font-size: 16px; } .titre-section, .gg-tete .t { font-size: 18px; } .fi-tete h2 { font-size: 21px; } .fi-section h2 { font-size: 21px; } .fi-section h3 { font-size: 16px; } .fi-cote summary { font-size: 14px; } .fi-outils > b { font-size: 15px; }
+.menu-t { font-size: 14.5px; font-weight: 500; } .t-actifs .groupe th:first-child, .t-ind .gl-g th { font-size: 13.5px; }
+
+/* Bord gradué, comme le cadre d'une carte */
+header, body.compact header { position: relative; padding-bottom: 14px; border-bottom: 0; }
+header::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; border-top: 1px solid var(--terre); border-bottom: 1px solid var(--terre); background: repeating-linear-gradient(90deg, var(--terre) 0 36px, transparent 36px 72px); opacity: .8; }
+.marque { display: flex !important; align-items: center; gap: 9px; font-size: 22px; } .marque svg { width: 32px; height: 32px; }
+
+/* Pavillons */
+.pavillon { width: 1em; height: 1em; object-fit: contain; flex: none; } .pavillon.flamme { width: 1.7em; }
+.menu-t .pavillon { width: 13px; height: 13px; margin-right: 8px; vertical-align: -1px; } h2[data-pavillon]::before { content: ""; display: inline-block; width: 26px; height: 26px; margin-right: 13px; vertical-align: -4px; background: center / contain no-repeat; }
+h2[data-pavillon="A"]::before { background-image: url(tiers/pavillons/A.svg); }
+h2[data-pavillon="M"]::before { background-image: url(tiers/pavillons/M.svg); }
+h2[data-pavillon="P"]::before { background-image: url(tiers/pavillons/P.svg); }
+h2[data-pavillon="R"]::before { background-image: url(tiers/pavillons/R.svg); }
+[data-theme="light"] .pavillon, [data-theme="light"] h2[data-pavillon]::before { filter: drop-shadow(0 0 .7px rgba(18,48,61,.9)); }
+.hisse { display: inline-flex; gap: 3px; align-self: center; font-size: 24px; margin-right: 4px; } .hisse:empty { display: none; }
+
+/* État de la mer */
+.mer { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; font-size: 14px; color: var(--s1); cursor: help; } .mer.m7 { color: var(--orange); } .mer.m9, .mer.m11 { color: var(--rouge); }
+.fi-mer { align-self: center; margin-left: 10px; }
+
+/* Tableau d'accueil : le globe occupe toute la largeur, le bulletin est posé dessus */
+body.sur-accueil main { padding: 0 0 20px; } .accueil { padding-left: 20px; padding-right: 20px; }
+.accueil .bloc-accueil[data-bloc="bulletin"] { max-width: none; margin: -18px -20px 0; }
+.bulletin { position: relative; height: clamp(520px, 72vh, 700px); overflow: hidden; border-bottom: 1px solid var(--bord); }
+.bulletin .gl-vue { position: absolute; inset: 0; } #globe { width: 100%; height: 100%; }
+.gl-voile { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, var(--fond) 0, color-mix(in srgb, var(--fond) 74%, transparent) 32%, transparent 56%), linear-gradient(transparent 70%, var(--fond) 100%); }
+.bu-texte { position: absolute; left: 34px; top: 46%; transform: translateY(-54%); width: min(470px, 42%); pointer-events: none; }
+.bu-texte h1 { font-size: clamp(29px, 3.7vw, 54px); line-height: 1.08; letter-spacing: -.018em; margin: 10px 0 18px; color: var(--terre); text-wrap: balance; text-shadow: var(--ombre-texte); }
+.bu-texte p { margin: 0; font-size: 15.5px; line-height: 1.6; text-shadow: var(--ombre-texte); } .bu-texte .bu-quart { color: var(--doux); font-size: 13.5px; }
+#gl-vues { position: absolute; right: 26px; top: 16px; } .gl-aide { position: absolute; left: 34px; bottom: 78px; margin: 0; max-width: 430px; color: var(--doux); font-size: 12.5px; pointer-events: none; }
+.bandeaux { position: absolute; left: 0; right: 0; bottom: 0; background: color-mix(in srgb, var(--fond) 82%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.bandeau { display: flex; align-items: center; height: 33px; border-top: 1px solid var(--bord); font-size: 13px; } .bandeau > b { flex: none; width: 104px; padding-left: 20px; font: 12.5px var(--lettrage); color: var(--terre); }
+.defile { flex: 1; overflow: hidden; -webkit-mask: linear-gradient(90deg, transparent, #000 40px calc(100% - 40px), transparent); mask: linear-gradient(90deg, transparent, #000 40px calc(100% - 40px), transparent); }
+.defile > div { display: inline-flex; white-space: nowrap; animation: defile 100s linear infinite; } .defile .bis { display: inline-flex; } .defile:hover > div, .defile:focus-within > div { animation-play-state: paused; } @keyframes defile { to { transform: translateX(-50%); } }
+.defile button, .defile a { flex: none; border: 0; background: none; font: 13px var(--police); color: var(--texte); text-decoration: none; padding: 0 20px; cursor: pointer; } .defile button:hover, .defile a:hover { color: var(--accent); } .defile span:not(.bis) { color: var(--doux); } .defile b { font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { .defile > div { animation: none; } .defile { overflow-x: auto; } .defile .bis { display: none; } }
+.places { grid-template-columns: minmax(0, 7fr) minmax(360px, 5fr); gap: 40px; margin-top: 30px; } .gl-cote { height: 400px; }
+.bu-houle { margin: 0; } .bu-houle svg { display: block; width: 100%; height: 330px; filter: drop-shadow(0 16px 26px rgba(0,0,0,.28)); } .bu-houle text { fill: var(--doux); font: 12.5px var(--police); } .bu-houle text.nom { fill: var(--texte); font: 500 13.5px var(--police); } .bu-houle figcaption { color: var(--doux); font-size: 12.5px; margin-top: 6px; }
+@media (max-width: 1080px) { .places { grid-template-columns: minmax(0, 1fr) 330px; gap: 22px; } .menu-t .pavillon { display: none; } .menu-t { font-size: 14px; } }
+
+/* Lumière et relief */
+:root { --ombre-texte: 0 2px 30px rgba(0,0,0,.6), 0 1px 3px rgba(0,0,0,.35); --flottant: 0 24px 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.05); --pose: 0 14px 34px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.05); --brume: color-mix(in srgb, var(--haut-fond) 30%, transparent); }
+:root[data-theme="light"] { --ombre-texte: 0 1px 18px rgba(243,247,246,.95); --flottant: 0 22px 54px rgba(18,48,61,.24); --pose: 0 12px 28px rgba(18,48,61,.13), inset 0 1px 0 rgba(255,255,255,.8); --brume: color-mix(in srgb, var(--haut-fond) 22%, transparent); }
+body { background: radial-gradient(1000px 560px at 82% -8%, var(--brume), transparent 70%), radial-gradient(900px 620px at -8% 108%, var(--brume), transparent 70%), var(--fond); }
+header, body.compact header { background: linear-gradient(color-mix(in srgb, var(--carte) 88%, transparent), transparent); box-shadow: 0 12px 30px rgba(0,0,0,.2); z-index: 50; } [data-theme="light"] header { box-shadow: 0 10px 24px rgba(18,48,61,.08) !important; }
+.panneau-pf h2, .fi-tete h2, .fi-cours { text-shadow: var(--ombre-texte); }
+.fi-zone, #gg-graphe { background: radial-gradient(60% 75% at 62% 42%, var(--brume), transparent 78%); }
+.fi-cote { background: color-mix(in srgb, var(--carte) 72%, transparent); box-shadow: -22px 0 48px rgba(0,0,0,.26); } [data-theme="light"] .fi-cote { box-shadow: -18px 0 40px rgba(18,48,61,.09); }
+.fi-cote details button.on { box-shadow: inset 3px 0 0 var(--accent); }
+.menu-l, .gl-bulle, .nouvelle, .suggestions { background: color-mix(in srgb, var(--carte) 94%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); }
+.recherche input, .fi-outils select, .fi-outils > input { box-shadow: inset 0 2px 6px rgba(0,0,0,.22); } [data-theme="light"] :is(.recherche input, .fi-outils select, .fi-outils > input) { box-shadow: inset 0 1px 4px rgba(18,48,61,.12); }
+.bouton:not(.secondaire):not(:disabled) { box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 28%, transparent), inset 0 1px 0 rgba(255,255,255,.25); }
+#doc-genre button, .rq-resume, .carte-zone, .lecture-bloc, .vg-carte { box-shadow: var(--pose); }
+.tm-case { box-shadow: inset 0 1px 0 rgba(255,255,255,.1), inset 0 -28px 44px rgba(0,0,0,.2); }
+.svg-courbes path { filter: drop-shadow(0 5px 7px rgba(0,0,0,.35)); } [data-theme="light"] .svg-courbes path { filter: none; }
+.pavillon, h2[data-pavillon]::before { filter: drop-shadow(0 3px 5px rgba(0,0,0,.45)); }
+td:only-child { white-space: nowrap; }
+
+/* Rose des vents en filigrane */
+.rose { position: fixed; right: -120px; bottom: -130px; width: 520px; height: 520px; z-index: -1; color: var(--haut-fond); opacity: .3; pointer-events: none; } body.sur-accueil .rose, body:has(.fiche.ouvert) .rose { display: none; }
+.fi-attente { position: relative; } .fi-attente .progres, .progres { border-radius: 0; }
+
+/* Ville des entreprises : posée sur le globe, elle apparaît quand la plongée se termine */
+.vi-vue { position: absolute; inset: 0; visibility: hidden; pointer-events: none; } .en-ville .vi-vue, .arrivee .vi-vue { visibility: visible; } .arrivee .vi-vue { pointer-events: auto; } .en-ville .gl-vue { pointer-events: none; }
+#ville { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; } .vi-tete, .vi-bas { opacity: 0; transition: opacity .45s; } .arrivee :is(.vi-tete, .vi-bas) { opacity: 1; }
+.bulletin { transition: height .8s cubic-bezier(.4, 0, .2, 1); } .bulletin.en-ville { height: max(560px, var(--haut-ville, 80vh)); } .bulletin :is(.bu-texte, .gl-aide, .bandeaux, .gl-voile) { transition: opacity .45s, visibility .45s; } .en-ville :is(.bu-texte, .gl-aide, .bandeaux, .gl-voile) { opacity: 0; visibility: hidden; } #gl-vues { z-index: 3; }
+.fi-tete.vi-tete { align-items: center; flex-wrap: nowrap; position: absolute; left: 0; right: 0; top: 0; padding-right: 250px; min-height: 48px; background: color-mix(in srgb, var(--fond) 86%, transparent); border-bottom: 1px solid var(--filet); } .arrivee #gl-vues { top: 11px; }
+#vi-var { font-family: var(--mono); } .ps-barre.vi-outils { margin-left: auto; padding: 0; border: 0; align-items: center; flex-wrap: nowrap; } .vi-outils button { white-space: nowrap; } .vi-outils select { border: 0; border-bottom: 1px solid var(--bord); border-radius: 0; background: transparent; color: var(--texte); font: 12.5px var(--police); padding: 3px 2px; cursor: pointer; } .vi-outils select option { background: var(--carte); }
+.vi-bas { position: absolute; left: 0; right: 0; bottom: 0; background: color-mix(in srgb, var(--fond) 92%, transparent); } #vi-note { border-top: 1px solid var(--filet); }
+.vi-panneaux { display: grid; grid-template-columns: .8fr 1fr 1.15fr; } .vi-panneaux section { padding: 11px 20px 12px; border-right: 1px solid var(--bord); min-width: 0; } .vi-panneaux section:last-child { border: 0; }
+.vi-panneaux h3 { margin: 0 0 8px; } .vi-panneaux p { margin: 0 0 8px; font-size: 12.5px; color: var(--doux); } .vi-panneaux p b { color: var(--texte); font-weight: 500; }
+.vi-panneaux button { display: grid; grid-template-columns: minmax(0, 1fr) 18% 112px 62px; align-items: center; gap: 10px; width: calc(100% + 16px); margin: 0 -8px; padding: 3px 8px; border: 0; background: none; color: var(--texte); font: 12.5px var(--police); text-align: left; cursor: pointer; } .vi-panneaux button:hover { background: var(--survol); } .vi-panneaux button span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .vi-panneaux button span:nth-of-type(2) { text-align: right; color: var(--doux); font: 12.5px var(--mono); white-space: nowrap; } .vi-panneaux button b { text-align: right; font: 500 12.5px var(--mono); }
+.vi-panneaux button i { display: block; height: 4px; background: var(--case); } .vi-panneaux em { display: block; height: 100%; background: var(--s1); } .vi-panneaux section:nth-child(2) button { grid-template-columns: minmax(0, 1fr) 30% 44px 62px; }
+.vi-histo { display: flex; align-items: flex-end; gap: 2px; height: 62px; border-bottom: 1px solid var(--bord); } .vi-histo i { flex: 1; background: var(--doux); height: 0; } .vi-histo i.h { background: var(--eu); } .vi-histo i.b { background: var(--rouge); } .vi-axe { display: flex; justify-content: space-between; margin-top: 4px; color: var(--doux); font: 11px var(--mono); }
+@media (max-width: 1300px) { .vi-panneaux section:nth-child(2) button { grid-template-columns: minmax(0, 1fr) 14% 44px 62px; } }
+@media (max-width: 1080px) { #vi-code, #vi-indice { display: none; } .fi-tete.vi-tete { padding-right: 220px; } #vi-note span:not(.d):nth-child(n+3) { display: none; } .vi-panneaux section { padding: 10px 14px; } .vi-panneaux button i { display: none; } .vi-panneaux button, .vi-panneaux section:nth-child(2) button { grid-template-columns: minmax(0, 1fr) auto 62px; } }
+@media (prefers-reduced-motion: reduce) { .bulletin, .bulletin *, .vi-tete, .vi-bas { transition: none !important; } }
+
+/* ------- Détroits et avions : panneau posé à gauche du globe */
+.fx { position: absolute; left: 20px; top: 18px; bottom: 84px; width: min(460px, 37%); overflow-y: auto; opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s; padding-right: 12px; z-index: 2; scrollbar-width: thin; }
+.en-flux:not(.en-ville) .fx { opacity: 1; visibility: visible; } .en-flux :is(.bu-texte, .gl-aide) { opacity: 0; visibility: hidden; }
+.fx h2 { margin: 0 0 6px; font-size: 21px; line-height: 1.25; text-wrap: balance; } .fx p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.5; color: var(--doux); } .fx p b { color: var(--texte); font-weight: 500; } .fx b.hausse { color: var(--eu) !important; } .fx b.baisse { color: var(--rouge) !important; } .fx .fx-note { font-size: 12px; margin-top: 10px; }
+.fx-lien { border: 0; background: none; padding: 0; color: var(--doux); font: 12.5px var(--police); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .fx-lien:hover { color: var(--texte); } .fx > .fx-lien { margin-bottom: 8px; }
+.fx-ref { align-items: baseline; margin-bottom: 8px; font-size: 12.5px; color: var(--doux); } .fx-ref button { border: 0; border-bottom: 2px solid transparent; background: none; color: var(--doux); padding: 2px 0; cursor: pointer; } .fx-ref button.on { color: var(--texte); border-color: var(--accent); }
+.fx-table > :is(button, .ps-t) { display: grid; grid-template-columns: minmax(0, 1fr) 62px 62px 62px; gap: 8px; width: 100%; align-items: center; text-align: right; } .fx-table > * > :first-child { text-align: left; } .fx-table .ps-t { padding: 6px 0 5px; border-bottom: 1px solid var(--filet); } .fx-table .ps-t:not(:first-child) { margin-top: 10px; }
+.fx-table > button { padding: 5px 0; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--bord) 62%, transparent); background: none; color: var(--doux); font: 12.5px var(--mono); cursor: pointer; } .fx-table > button:hover { background: var(--survol); } .fx-table > button > span:first-child { font: 13px var(--police); color: var(--texte); } .fx-table > button b { font-weight: 500; color: var(--texte); }
+.fx-table.avions > div { display: grid; grid-template-columns: minmax(0, 1fr) 62px; gap: 14px; align-items: center; border-bottom: 1px solid color-mix(in srgb, var(--bord) 62%, transparent); } .fx-table.avions > .ps-t { grid-template-columns: minmax(0, 1fr) 48px 62px; } .fx-table.avions > div > button:first-child { display: grid; grid-template-columns: minmax(0, 1fr) 30% 44px; gap: 10px; align-items: center; border: 0; background: none; padding: 5px 0; color: var(--texte); font: 13px var(--police); text-align: left; cursor: pointer; } .fx-table.avions > div:hover { background: var(--survol); } .fx-table.avions .on { background: var(--survol); box-shadow: inset 2px 0 0 var(--eu); } .fx-table.avions .on > button:first-child { padding-left: 8px; }
+.fx-table i { height: 4px; background: var(--case); } .fx-table i::before { content: ""; display: block; height: 100%; width: var(--l); background: var(--s1); } .fx-table .on i::before { background: var(--eu); } .fx-table.avions b { font: 500 12.5px var(--mono); text-align: right; }
+.fx-cases { display: grid; grid-template-columns: repeat(4, 1fr); border: solid var(--bord); border-width: 1px 0; margin-bottom: 10px; } .fx-cases.trois { grid-template-columns: repeat(3, 1fr); } .fx-cases > div { padding: 8px 8px 8px 10px; border-left: 1px solid var(--bord); min-width: 0; } .fx-cases > div:first-child { border: 0; padding-left: 0; } .fx-cases b { display: block; font: 500 19px/1.35 var(--mono); } .fx-cases b.mot { font: 500 14px/1.8 var(--police); } .fx-cases small { font: 11.5px var(--mono); color: var(--doux); } .fx-cases small b { display: inline; font: inherit; }
+.fx-graphe svg { display: block; width: 100%; overflow: visible; touch-action: none; } .fx-graphe text { fill: var(--doux); font: 10.5px var(--mono); } .fx-graphe .t { fill: var(--texte); } .fx-graphe .gr { stroke: var(--bord); } .fx-graphe .moy { stroke: var(--doux); stroke-dasharray: 3 3; } .fx-graphe path { fill: none; stroke-width: 1.7; stroke-linejoin: round; } .fx-graphe path.a { stroke: var(--s1); } .fx-graphe path.b { stroke: var(--s2); } .fx-graphe circle.a { fill: var(--s1); } .fx-graphe circle.b { fill: var(--s2); } .fx-graphe .cr { stroke: var(--doux); } .fx-lu { margin: 6px 0 10px; font: 11.5px var(--mono); color: var(--doux); } .fx-lu b { color: var(--texte); font-weight: 500; }
+.gl-zoom { position: absolute; right: 26px; bottom: 84px; display: grid; z-index: 2; } .gl-zoom button { width: 28px; height: 28px; border: 1px solid var(--bord); background: color-mix(in srgb, var(--carte) 88%, transparent); color: var(--texte); font: 15px var(--mono); cursor: pointer; } .gl-zoom button + button { border-top: 0; } .gl-zoom button:hover { background: var(--survol); } .en-ville .gl-zoom, .en-reseau .gl-zoom { display: none; }
+@media (max-width: 1300px) { .fi-tete.vi-tete { padding-right: 440px; } #vi-indice { display: none; } } .fi-tete.vi-tete { padding-right: 440px; }
+.fx { -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); padding-bottom: 22px; box-sizing: border-box; }
+.en-flux:not(.en-ville) #gl-vues { background: color-mix(in srgb, var(--fond) 82%, transparent); box-shadow: 0 0 0 8px color-mix(in srgb, var(--fond) 82%, transparent); }
+
+/* ------- Bateaux : curseur du temps, choc pétrole, actions concernées, portefeuille par pays */
+.fx-temps { position: absolute; left: 44%; right: 76px; bottom: 82px; z-index: 2; display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 7px 14px; background: color-mix(in srgb, var(--fond) 84%, transparent); border: 1px solid var(--bord); } .fx-temps[hidden], .en-ville .fx-temps { display: none; }
+.fx-temps > button { min-width: 84px; border: 0; background: none; color: var(--texte); font: 12.5px var(--police); cursor: pointer; text-align: left; text-decoration: underline; text-underline-offset: 3px; } .fx-temps output { min-width: 92px; font: 12px var(--mono); color: var(--texte); text-align: right; } .fx-temps input { display: block; width: 100%; margin: 0; accent-color: var(--accent); }
+.fx-marques { position: relative; height: 9px; margin: 1px 8px 0; } .fx-marques button { position: absolute; width: 14px; height: 12px; margin-left: -7px; padding: 0; border: 0; background: none; cursor: pointer; } .fx-marques button::before { content: ""; display: block; width: 2px; height: 8px; margin: 0 auto; background: var(--terre); } .fx-marques button:hover::before { background: var(--texte); }
+.fx-alerte { display: block; width: 100%; margin: 0 0 8px; padding: 7px 10px; border: 0; border-left: 3px solid var(--terre); background: var(--case); color: var(--texte); font: 13px/1.45 var(--police); text-align: left; cursor: pointer; } .fx-graphe .sem { stroke: var(--texte); stroke-dasharray: 2 2; }
+.fx-table.choc > :is(button, .ps-t) { grid-template-columns: minmax(0, 1fr) 22% 64px 78px; } .fx-table.expo > :is(button, .ps-t) { grid-template-columns: minmax(0, 1fr) 96px 70px; } .fx-table.pays > :is(button, .ps-t) { grid-template-columns: minmax(0, 1fr) 34% 52px; } .fx-table.expo > p { margin: 10px 0 3px; } .fx-table.expo em { font: normal 11.5px var(--police); color: var(--accent); } .fx-table > button.sous { padding-left: 14px; } .fx-table > button.sous > span:first-child { color: var(--doux); } .fx-table > button.on { background: var(--survol); }
+.fx-table > button > b:is(.hausse, .baisse) { color: inherit; } .fx-table i.perte::before { background: var(--rouge); } .fx-table.choc i:not(.perte)::before { background: var(--eu); } .fx-table.pays .sous i { visibility: hidden; } .fx .rq-total { margin: 8px 0 6px; } .fx .rq-total:is(.hausse) { color: var(--eu); } .fx .rq-total:is(.baisse) { color: var(--rouge); }
+.fx-table + p { margin-top: 10px; } #fx-choc-r + p { margin-top: 10px; }
+.fx-temps small { grid-column: 1 / -1; margin-top: -7px; font: 11.5px var(--police); color: var(--doux); }
+
+/* ------- Notifications sur le téléphone */
+#tel-corps ol { margin: 14px 0; padding-left: 20px; line-height: 1.6; } #tel-corps ol li { margin-bottom: 8px; } #tel-corps h4 { margin: 22px 0 8px; }
+.tel-canal { display: flex; align-items: center; gap: 12px; margin-top: 6px; padding: 9px 12px; background: var(--case); border: 1px solid var(--bord); } .tel-canal code { flex: 1; font: 15px var(--mono); color: var(--texte); user-select: all; }
+.tel-choix label { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--filet); cursor: pointer; } .tel-choix input { margin: 0; accent-color: var(--accent); }
+.tel-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 16px; } .tel-envois { margin: 0; padding: 0; list-style: none; } .tel-envois li { padding: 6px 0; border-bottom: 1px solid var(--filet); } .tel-envois time { display: block; font: 11.5px var(--mono); color: var(--doux); }
+.tel-suite { margin-top: 34px; padding-top: 22px; border-top: 1px solid var(--bord); } .mob-haut { display: grid; grid-template-columns: 150px 1fr; gap: 18px; align-items: center; margin-top: 14px; } .mob-haut ol { margin: 0; padding-left: 18px; line-height: 1.5; } .mob-haut li { margin-bottom: 7px; } .mob-qr { width: 150px; height: 150px; shape-rendering: crispEdges; }
+.mob-code { margin: 14px 0 6px; padding: 10px; font: 500 28px var(--mono); letter-spacing: .12em; text-align: center; background: var(--case); border: 1px solid var(--bord); color: var(--texte); user-select: all; }

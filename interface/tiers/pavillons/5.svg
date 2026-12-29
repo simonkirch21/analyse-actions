@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.25 -1.25 542.5 302.5" width="542.5" height="302.5">
+<title>ICS numeral pennant 5: Per pale or and azure</title>
+<desc>Original drawing for nautical-symbols, dedicated to the public domain (CC0 1.0).</desc>
+<clipPath id="pennant"><path d="M0,0L540,75V225L0,300Z"/></clipPath>
+<g clip-path="url(#pennant)"><rect x="0" y="0" width="270" height="300" fill="#EFC02B"/><rect x="270" y="0" width="270" height="300" fill="#24549C"/></g>
+<path d="M0,0L540,75V225L0,300Z" fill="none" stroke="#14181A" stroke-width="2.5" stroke-linejoin="miter"/>
+</svg>

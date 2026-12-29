@@ -97,7 +97,7 @@ def graphique(d: dict, ticker: str, fichier: str) -> None:
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 3.8), gridspec_kw={"width_ratios": [1.1, 1]})
     ans = sorted(d["par_an"])
     vals = [d["par_an"][a] for a in ans]
-    couleurs = ["#4A5470" if a == d["annee_en_cours"] else ("#FF6B5A" if a in d["baisses"] else "#D4AF6A") for a in ans]
+    couleurs = ["#5A626A" if a == d["annee_en_cours"] else ("#EE6A5F" if a in d["baisses"] else "#C98438") for a in ans]
     a1.bar([str(a) for a in ans], vals, color=couleurs)
     a1.set_title("Dividende par action, par année (en rouge : baisse)", loc="left", fontsize=10.5)
     a1.tick_params(axis="x", rotation=45, labelsize=8)
@@ -106,9 +106,9 @@ def graphique(d: dict, ticker: str, fichier: str) -> None:
     r = d.get("reinvestissement")
     if r:
         x1 = pd.to_datetime([p[0] for p in r["serie_total"]])
-        a2.plot(x1, [p[1] for p in r["serie_total"]], color="#3BC48F", label="Dividendes réinvestis")
+        a2.plot(x1, [p[1] for p in r["serie_total"]], color="#46B881", label="Dividendes réinvestis")
         x2 = pd.to_datetime([p[0] for p in r["serie_prix"]])
-        a2.plot(x2, [p[1] for p in r["serie_prix"]], color="#6EA8FF", label="Cours seul")
+        a2.plot(x2, [p[1] for p in r["serie_prix"]], color="#5B9BE0", label="Cours seul")
         a2.set_title("10 000 investis : l'effet du réinvestissement", loc="left", fontsize=10.5)
         a2.legend(fontsize=8.5)
         a2.set_axisbelow(True)

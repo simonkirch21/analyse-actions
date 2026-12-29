@@ -76,7 +76,7 @@ def _cours(tickers: list) -> dict:
         if t in d and d[t].dropna().shape[0] >= 2:
             s = d[t].dropna()
             res[t] = {"dernier": float(s.iloc[-1]), "var_jour": float(s.iloc[-1] / s.iloc[-2] - 1),
-                      "date": s.index[-1].strftime("%d/%m")}
+                      "date": s.index[-1].strftime("%d/%m"), "jour": s.index[-1].date().isoformat()}
     return res
 
 
@@ -226,7 +226,7 @@ def verifier_alertes() -> list:
     nouvelles = []
     for l in suivies:
         c = cours.get(l["ticker"])
-        if not c:
+        if not c or c["jour"] != jour:               # week-end, jour férié : la dernière séance n'est pas « aujourd'hui »
             continue
         regles = []
         if l.get("baisse") and c["var_jour"] <= -abs(l["baisse"]) / 100:

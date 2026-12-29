@@ -9,6 +9,8 @@ const HORIZON_DCF = 5;
 window.ouvertureDCF = function () {
   if (dcf.ticker) return;
   const a = (typeof courant !== "undefined" && courant && courant.a) ? courant.a : null;
+  const v = a || (typeof lireRecents === "function" && lireRecents()[0]) || { ticker: "MC.PA", nom: "LVMH" };
+  if (estAction(v.ticker)) return setTimeout(() => ouvrirDCF(v.ticker, v.nom), 0);      // la page s'ouvre sur un exemple
   $("dcf-contenu").innerHTML = `<p class="note-a">Exemples : LVMH (MC.PA), Airbus (AIR.PA), Apple (AAPL), Microsoft (MSFT).</p>` +
     (a ? `<p><button class="bouton" id="dcf-courant">Évaluer ${echapper(a.nom)}</button></p>` : "");
   if (a) $("dcf-courant").addEventListener("click", () => ouvrirDCF(a.ticker, a.nom));
@@ -170,9 +172,9 @@ function construireDCF(r) {
     const b = e.target.closest("button"); if (!b) return;
     dcf.h.methode_vt = b.dataset.v;
     $("dcf-methode").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
-    relancer(0);
+    relancerDCF(0);
   });
-  $("dcf-demi").addEventListener("change", (e) => { dcf.h.demi_annee = e.target.checked; relancer(0); });
+  $("dcf-demi").addEventListener("change", (e) => { dcf.h.demi_annee = e.target.checked; relancerDCF(0); });
   $("dcf-reinit").addEventListener("click", () => { dcf.h = null; ouvrirDCF(dcf.ticker, dcf.nom); });
   $("dcf-excel").addEventListener("click", exporterDCF);
 }
@@ -187,10 +189,10 @@ function lireSaisie(e) {
   if (cle.startsWith("sc.")) { const [, s, k] = cle.split("."); dcf.h.scenarios[s][k] = val; }
   else if (el.dataset.i != null) dcf.h[cle][+el.dataset.i] = val;
   else dcf.h[cle] = val;
-  relancer(300);
+  relancerDCF(300);
 }
 
-function relancer(delai) {
+function relancerDCF(delai) {
   clearTimeout(dcf.minuteur);
   dcf.minuteur = setTimeout(async () => { const r = await calculerDCF(); if (r) majDCF(r); }, delai);
 }

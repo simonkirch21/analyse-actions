@@ -150,25 +150,25 @@ def graphique(df: pd.DataFrame, courbes: pd.DataFrame, ticker: str, fichier: str
                              gridspec_kw={"height_ratios": [3, 1, 1, 2.5]})
 
     ax = axes[0]
-    ax.plot(d["prix"], color="#ECE8DF", lw=1, label="Prix")
-    ax.plot(d["MM50"], color="#6EA8FF", lw=1, label="MM50")
-    ax.plot(d["MM200"], color="#FF6B5A", lw=1, label="MM200")
+    ax.plot(d["prix"], color="#E9EDE6", lw=1, label="Prix")
+    ax.plot(d["MM50"], color="#5B9BE0", lw=1, label="MM50")
+    ax.plot(d["MM200"], color="#EE6A5F", lw=1, label="MM200")
     ax.fill_between(d.index, d["Bollinger_bas"], d["Bollinger_haut"],
-                    color="#8D94A5", alpha=0.15, label="Bollinger (20, 2σ)")
+                    color="#9DB2B8", alpha=0.15, label="Bollinger (20, 2σ)")
     ax.set_title(f"{ticker} — analyse technique (2 dernières années)")
     ax.legend(fontsize=8)
     ax.grid(alpha=0.3)
 
-    axes[1].plot(d["RSI"], color="#B48CFF", lw=1)
-    axes[1].axhline(70, color="#FF6B5A", ls="--", lw=0.7)
-    axes[1].axhline(30, color="#3BC48F", ls="--", lw=0.7)
+    axes[1].plot(d["RSI"], color="#A07FDD", lw=1)
+    axes[1].axhline(70, color="#EE6A5F", ls="--", lw=0.7)
+    axes[1].axhline(30, color="#46B881", ls="--", lw=0.7)
     axes[1].set_ylim(0, 100)
     axes[1].set_title("RSI 14")
     axes[1].grid(alpha=0.3)
 
     axes[2].plot(d["MACD"], label="MACD", lw=1)
     axes[2].plot(d["MACD_signal"], label="Signal", lw=1)
-    axes[2].bar(d.index, d["MACD"] - d["MACD_signal"], color="#8D94A5", alpha=0.4)
+    axes[2].bar(d.index, d["MACD"] - d["MACD_signal"], color="#9DB2B8", alpha=0.4)
     axes[2].set_title("MACD (12, 26, 9)")
     axes[2].legend(fontsize=8)
     axes[2].grid(alpha=0.3)
@@ -176,7 +176,7 @@ def graphique(df: pd.DataFrame, courbes: pd.DataFrame, ticker: str, fichier: str
     for nom in courbes.columns:
         axes[3].plot(courbes[nom] * 100, label=nom,
                      lw=2 if nom == "Buy & hold" else 1,
-                     color="#ECE8DF" if nom == "Buy & hold" else None)
+                     color="#E9EDE6" if nom == "Buy & hold" else None)
     axes[3].set_title(f"Backtest des stratégies (base 100, frais {FRAIS:.1%} par transaction)")
     axes[3].legend(fontsize=8)
     axes[3].grid(alpha=0.3)

@@ -1,11 +1,19 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script>
+// La fenêtre n'ouvre que six connexions à la fois. Les lectures de fond, lentes, s'en partagent trois : ce que l'on demande passe devant.
+(() => {
+  const vrai = window.fetch.bind(window), fond = /^\/api\/(actualites|places|calendrier|marche\/(indices|indice|phares|palmares)|postes\/(voisins|carte\?))/, file = []; let cours = 0;
+  const suivant = () => { while (cours < 3 && file.length) { const [u, o, ok, non] = file.shift(); cours++; vrai(u, o).then(ok, non).finally(() => { cours--; suivant(); }); } };
+  window.fetch = (u, o) => typeof u === "string" && fond.test(u) ? new Promise((ok, non) => { file.push([u, o, ok, non]); suivant(); }) : vrai(u, o);
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0A0F1C">
+<meta name="theme-color" content="#060B0E">
 <link rel="icon" href="data:,">
-<title>Analyse Actions</title>
+<title>Vigie</title>
 <script>
   // Thème : « sombre », « clair » ou « auto » (suit le réglage du Mac) ; appliqué avant l'affichage
   (function () {
@@ -16,27 +24,17 @@
 </script>
 <link rel="stylesheet" href="pro.css">
 <style>
-:root {
-  --fond: #f5f5f7; --carte: #ffffff; --texte: #1d1d1f; --doux: #6e6e73; --bord: #e2e2e7;
-  --accent: #0a66d8; --accent-doux: #e8f0fc; --survol: #f0f4fb; --ombre: 0 8px 30px rgba(0,0,0,.08);
-  --us: #0a66d8; --eu: #1a7f5a; --growth: #b26a00; --rouge: #c0392b; --orange: #e07a10;
-}
-@media (prefers-color-scheme: dark) {
-  :root { --fond: #111113; --carte: #1c1c1f; --texte: #f2f2f4; --doux: #9a9aa2; --bord: #2e2e33;
-          --accent: #4c9bff; --accent-doux: #16263d; --survol: #22283a; --ombre: 0 8px 30px rgba(0,0,0,.5);
-          --us: #6aa8ff; --eu: #49c493; --growth: #f0a33a; --rouge: #ff6b5b; --orange: #f39a3d; }
-}
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body { background: var(--fond); color: var(--texte); display: flex; flex-direction: column;
-       font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; }
+       font: 15px/1.5 var(--police); }
 
 /* ---------- En-tête ---------- */
 header { padding: 28px 32px 18px; transition: padding .3s; }
 body.compact header { padding: 14px 32px 12px; border-bottom: 1px solid var(--bord); background: var(--carte); }
 .titre { display: flex; align-items: baseline; gap: 12px; margin-bottom: 18px; }
 body.compact .titre { display: none; }
-.titre h1 { margin: 0; font-size: 30px; letter-spacing: -.02em; }
+.titre h1 { margin: 0; font-size: 30px; }
 .titre span { color: var(--doux); }
 
 .barre { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; max-width: 1200px; }
@@ -45,13 +43,13 @@ body.compact .titre { display: none; }
 /* ---------- Recherche ---------- */
 .recherche { position: relative; flex: 1 1 340px; }
 .recherche input {
-  width: 100%; font-size: 17px; padding: 14px 16px 14px 46px; border-radius: 12px;
+  width: 100%; font-size: 17px; padding: 14px 16px 14px 46px; border-radius: var(--r);
   border: 1px solid var(--bord); background: var(--carte); color: var(--texte); outline: none;
   box-shadow: var(--ombre); transition: border-color .15s, box-shadow .15s;
 }
 .recherche input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-doux); }
 .recherche .pastille-c { position: absolute; left: 18px; top: 50%; transform: translateY(-50%);
-                         width: 12px; height: 12px; border-radius: 99px; background: var(--c); }
+                         width: 12px; height: 12px; border-radius: var(--r); background: var(--c); }
 .recherche .loupe { position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
                     color: var(--doux); pointer-events: none; }
 body.mode-comparer .recherche .loupe { display: none; }
@@ -62,34 +60,34 @@ body.mode-comparer #vs { display: inline; }
 #vs { color: var(--doux); font-weight: 700; }
 .suggestions {
   position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 10; display: none;
-  background: var(--carte); border: 1px solid var(--bord); border-radius: 12px;
+  background: var(--carte); border: 1px solid var(--bord); border-radius: var(--r);
   box-shadow: var(--ombre); max-height: 420px; overflow-y: auto; padding: 6px; min-width: 420px;
 }
 .suggestions.ouvert { display: block; }
-.sugg { display: grid; grid-template-columns: 96px 1fr auto; gap: 12px; align-items: center;
-        padding: 9px 10px; border-radius: 8px; cursor: pointer; }
+.sugg { display: grid; grid-template-columns: 28px 90px 1fr auto; gap: 12px; align-items: center;
+        padding: 9px 10px; border-radius: var(--r); cursor: pointer; }
 .sugg.actif, .sugg:hover { background: var(--survol); }
-.sugg .tk { font: 600 13px ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, monospace; color: var(--accent);
+.sugg .tk { font: 600 13px var(--police); color: var(--accent);
             overflow: hidden; text-overflow: ellipsis; }
 .sugg .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sugg .nom small { color: var(--doux); margin-left: 6px; }
 .sugg mark { background: none; color: inherit; font-weight: 700; }
-.badge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 99px; white-space: nowrap;
+.badge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: var(--r); white-space: nowrap;
          border: 1px solid currentColor; }
 .badge.us { color: var(--us); } .badge.eu { color: var(--eu); } .badge.growth { color: var(--growth); } .badge.yahoo { color: var(--doux); }
-.entete-sugg { padding: 6px 10px 4px; font-size: 12px; color: var(--doux); text-transform: uppercase;
-               letter-spacing: .04em; }
+.entete-sugg { padding: 6px 10px 4px; font-size: 12px; color: var(--doux);
+ }
 .vide { padding: 16px; color: var(--doux); text-align: center; }
 
 /* ---------- Contrôles ---------- */
 .segment { display: inline-flex; background: var(--carte); border: 1px solid var(--bord);
-           border-radius: 10px; padding: 3px; }
+           border-radius: var(--r); padding: 3px; }
 .segment button { border: 0; background: none; color: var(--doux); font: inherit; font-size: 14px;
-                  padding: 7px 12px; border-radius: 7px; cursor: pointer; }
+                  padding: 7px 12px; border-radius: var(--r); cursor: pointer; }
 .segment button.on { background: var(--accent); color: #fff; }
-select { font: inherit; font-size: 14px; padding: 9px 12px; border-radius: 10px;
+select { font: inherit; font-size: 14px; padding: 9px 12px; border-radius: var(--r);
          border: 1px solid var(--bord); background: var(--carte); color: var(--texte); }
-.bouton { font: inherit; font-size: 14px; font-weight: 600; padding: 10px 16px; border-radius: 10px;
+.bouton { font: inherit; font-size: 14px; font-weight: 600; padding: 10px 16px; border-radius: var(--r);
           border: 0; background: var(--accent); color: #fff; cursor: pointer; }
 .bouton:disabled { opacity: .4; cursor: default; }
 #lancer-comp { display: none; }
@@ -98,7 +96,7 @@ body.mode-comparer #lancer-comp { display: inline-block; }
 .recents { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; max-width: 1200px; }
 .recents:empty { display: none; }
 .recents .lbl { color: var(--doux); font-size: 13px; align-self: center; }
-.chip { font-size: 13px; padding: 5px 11px; border-radius: 99px; background: var(--carte);
+.chip { font-size: 13px; padding: 5px 11px; border-radius: var(--r); background: var(--carte);
         border: 1px solid var(--bord); cursor: pointer; color: var(--texte); }
 .chip:hover { border-color: var(--accent); }
 
@@ -112,11 +110,11 @@ body.compact main { padding: 0; }
 .intro b { color: var(--texte); }
 .titre-section { display: flex; align-items: baseline; gap: 10px; font-size: 19px; margin: 22px 0 10px; }
 .titre-section small { color: var(--doux); font-size: 12px; font-weight: 400; }
-.carte-a { background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: 16px 18px; }
+.carte-a { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--r); padding: 16px 18px; }
 .carte-a h3 { margin: 0 0 10px; font-size: 15px; display: flex; justify-content: space-between; align-items: baseline; }
 .carte-a h3 small { color: var(--doux); font-weight: 400; font-size: 12px; }
 .grille-indices { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.indice { background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 8px 10px;
+.indice { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--r); padding: 8px 10px;
           cursor: pointer; transition: border-color .15s, transform .15s; }
 .indice:hover { border-color: var(--accent); }
 .indice.actif { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-doux); }
@@ -127,7 +125,7 @@ body.compact main { padding: 0; }
 .indice svg { display: block; width: 100%; height: 26px; margin-top: 3px; }
 .hausse { color: var(--eu); } .baisse { color: var(--rouge); }
 .squelette { background: linear-gradient(90deg, var(--bord) 0%, var(--survol) 50%, var(--bord) 100%);
-             background-size: 200% 100%; animation: brille 1.2s infinite; border-radius: 12px; min-height: 86px; }
+             background-size: 200% 100%; animation: brille 1.2s infinite; border-radius: var(--r); min-height: 86px; }
 @keyframes brille { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 .grand-graphe { margin-top: 12px; }
 .gg-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
@@ -148,10 +146,10 @@ body.compact main { padding: 0; }
 .t-a td { padding: 6px 4px; border-bottom: 1px solid var(--bord); white-space: nowrap; }
 .t-a tr:last-child td { border-bottom: 0; }
 .t-a tr.cliquable { cursor: pointer; } .t-a tr.cliquable:hover td { background: var(--survol); }
-.t-a .tk { font: 600 12px ui-monospace, Menlo, monospace; color: var(--accent); }
+.t-a .tk { font: 600 12px var(--police); color: var(--accent); }
 .t-a .nm { overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
 .t-a .num { text-align: right; } .t-a svg { width: 70px; height: 22px; display: block; }
-.plus { border: 1px solid var(--bord); background: var(--fond); color: var(--accent); border-radius: 6px;
+.plus { border: 1px solid var(--bord); background: var(--fond); color: var(--accent); border-radius: var(--r);
         width: 22px; height: 22px; line-height: 18px; padding: 0; cursor: pointer; font-weight: 700; }
 .plus:hover { border-color: var(--accent); } .plus.fait { color: var(--eu); }
 .actus { list-style: none; margin: 0; padding: 0; max-height: 470px; overflow-y: auto; }
@@ -166,11 +164,11 @@ body.compact #bouton-accueil { display: inline-block; }
 
 .chargement { display: none; flex: 1; align-items: center; justify-content: center; }
 .chargement.ouvert { display: flex; }
-.boite { background: var(--carte); border: 1px solid var(--bord); border-radius: 16px; padding: 28px 32px;
+.boite { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--r); padding: 28px 32px;
          width: min(520px, 100%); box-shadow: var(--ombre); }
 .boite h2 { margin: 0 0 4px; font-size: 20px; }
 .boite .sous { color: var(--doux); margin-bottom: 18px; }
-.progres { height: 6px; background: var(--bord); border-radius: 99px; overflow: hidden; }
+.progres { height: 6px; background: var(--bord); border-radius: var(--r); overflow: hidden; }
 .progres div { height: 100%; width: 0; background: var(--accent); transition: width .5s; }
 .etape { margin-top: 12px; color: var(--doux); font-size: 14px; }
 .erreur { color: var(--rouge); }
@@ -179,29 +177,30 @@ iframe { flex: 1; width: 100%; border: 0; display: none; background: var(--fond)
 iframe.ouvert { display: block; }
 .outils { display: none; gap: 10px; align-items: center; padding: 8px 32px; font-size: 13px;
           color: var(--doux); border-bottom: 1px solid var(--bord); background: var(--carte); }
-.outils.ouvert { display: flex; }
-.outils button { font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 8px; cursor: pointer;
+.outils.ouvert { display: flex; flex-wrap: wrap; }
+.outils button { white-space: nowrap; }
+.outils .doc-direct { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.outils button { font: inherit; font-size: 13px; padding: 5px 10px; border-radius: var(--r); cursor: pointer;
                  border: 1px solid var(--bord); background: var(--fond); color: var(--texte); }
 .outils button:disabled { opacity: .5; cursor: progress; }
 #message-export { color: var(--eu); }
-#ajout-pf { border-color: var(--accent) !important; color: var(--accent) !important; font-weight: 600; }
 #retour-pf { display: none; }
 body.vue-pf #retour-pf { display: inline-block; }
 body.vue-pf #ajout-pf { display: none; }
-.compteur { display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 6px; border-radius: 99px;
+.compteur { display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 6px; border-radius: var(--r);
             background: var(--accent-doux); color: var(--accent); font-size: 12px; font-weight: 700; }
 .segment button.on .compteur { background: rgba(255,255,255,.25); color: #fff; }
 body.mode-portefeuille #filtre, body.mode-portefeuille #vs, body.mode-portefeuille #bloc2 { }
 .panneau-pf { display: none; max-width: 1000px; margin-top: 10px; }
 .panneau-pf.ouvert { display: block; }
-.panneau-pf .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: 18px; }
+.panneau-pf .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--r); padding: 18px; }
 .panneau-pf h2 { margin: 0 0 4px; font-size: 20px; }
 .panneau-pf .aide { color: var(--doux); font-size: 14px; margin: 0 0 14px; }
 .t-pf { width: 100%; border-collapse: collapse; font-size: 14px; }
 .t-pf th { text-align: left; color: var(--doux); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--bord); }
 .t-pf td { padding: 7px 8px; border-bottom: 1px solid var(--bord); }
-.t-pf td.tk { font: 600 13px ui-monospace, Menlo, monospace; color: var(--accent); }
-.t-pf input { width: 110px; font: inherit; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--bord);
+.t-pf td.tk { font: 600 13px var(--police); color: var(--accent); }
+.t-pf input { width: 110px; font: inherit; padding: 5px 8px; border-radius: var(--r); border: 1px solid var(--bord);
               background: var(--fond); color: var(--texte); text-align: right; }
 .t-pf .suppr { border: 0; background: none; color: var(--doux); font-size: 18px; cursor: pointer; }
 .t-pf .suppr:hover { color: var(--rouge); }
@@ -218,22 +217,22 @@ body.mode-portefeuille #filtre, body.mode-portefeuille #vs, body.mode-portefeuil
 .t-pf input.court { width: 80px; } .t-pf input[type=date] { width: 140px; text-align: left; }
 .champs { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; margin: 10px 0; }
 .champs label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--doux); }
-.champs input, .champs select { font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 8px;
+.champs input, .champs select { font: inherit; font-size: 14px; padding: 8px 10px; border-radius: var(--r);
   border: 1px solid var(--bord); background: var(--fond); color: var(--texte); min-width: 120px; }
 .kpis-s { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 14px 0; }
-.kpis-s div { background: var(--fond); border: 1px solid var(--bord); border-radius: 10px; padding: 10px 12px; }
-.kpis-s .l { color: var(--doux); font-size: 11px; text-transform: uppercase; letter-spacing: .03em; }
+.kpis-s div { background: var(--fond); border: 1px solid var(--bord); border-radius: var(--r); padding: 10px 12px; }
+.kpis-s .l { color: var(--doux); font-size: 11px; }
 .kpis-s .v { font-size: 20px; font-weight: 700; }
 .legende { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; margin-top: 6px; }
 .legende span::before { content: ""; display: inline-block; width: 14px; height: 3px; margin-right: 6px;
-  vertical-align: middle; background: var(--c); border-radius: 2px; }
+  vertical-align: middle; background: var(--c); border-radius: var(--r); }
 .svg-courbes { width: 100%; height: 300px; display: block; margin-top: 6px; }
 .svg-courbes text { fill: var(--doux); font-size: 11px; } .svg-courbes .grille { stroke: var(--bord); }
 .svg-courbes .bulle rect { fill: var(--carte); stroke: var(--bord); } .svg-courbes .bulle text { fill: var(--texte); font-size: 12px; }
-.lecture-s { background: var(--accent-doux); border-radius: 10px; padding: 12px 14px; font-size: 14px; line-height: 1.5; }
+.lecture-s { background: var(--accent-doux); border-radius: var(--r); padding: 12px 14px; font-size: 14px; line-height: 1.5; }
 .lecture-s p { margin: 4px 0; }
 .presets { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
-.presets button { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 99px; cursor: pointer;
+.presets button { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: var(--r); cursor: pointer;
   border: 1px solid var(--bord); background: var(--fond); color: var(--texte); }
 .presets button:hover, .presets button.on { border-color: var(--accent); color: var(--accent); }
 .t-filtre th { cursor: pointer; white-space: nowrap; } .t-filtre th:hover { color: var(--accent); }
@@ -243,18 +242,17 @@ body.mode-portefeuille #filtre, body.mode-portefeuille #vs, body.mode-portefeuil
 .agenda { list-style: none; margin: 0; padding: 0; }
 .agenda li { display: grid; grid-template-columns: 92px 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--bord); font-size: 14px; }
 .agenda .d { font-weight: 700; color: var(--accent); } .agenda .t { color: var(--doux); font-size: 12px; }
-#ajout-suivi { color: var(--growth) !important; }
 .lien { border: 0; background: none; color: var(--accent); cursor: pointer; font: inherit; font-size: 13px; padding: 0; }
 .onglets { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 12px; }
-.onglets button { font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 99px; cursor: pointer;
+.onglets button { font: inherit; font-size: 14px; padding: 7px 14px; border-radius: var(--r); cursor: pointer;
   border: 1px solid var(--bord); background: var(--fond); color: var(--texte); }
 .onglets button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .cartes-macro { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 10px 0; }
-.cartes-macro div { background: var(--fond); border: 1px solid var(--bord); border-left: 4px solid var(--c); border-radius: 10px; padding: 10px 12px; }
+.cartes-macro > div { background: var(--fond); border: 1px solid var(--bord); border-left: 4px solid var(--c); border-radius: var(--r); padding: 10px 12px; }
 .cartes-macro .l { font-size: 13px; color: var(--doux); } .cartes-macro .v { font-size: 22px; font-weight: 700; }
 .cartes-macro .s { font-size: 12px; color: var(--doux); }
 .fictifs-tete { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-.ordre { background: var(--fond); border: 1px solid var(--bord); border-radius: 12px; padding: 12px 14px; margin: 12px 0; }
+.ordre { background: var(--fond); border: 1px solid var(--bord); border-radius: var(--r); padding: 12px 14px; margin: 12px 0; }
 .ordre .sens button { font-weight: 600; }
 .ordre .sens button.achat.on { background: var(--eu); } .ordre .sens button.vente.on { background: var(--rouge); }
 #fx-apercu { font-size: 14px; } #fx-message.ok { color: var(--eu); } #fx-message.err { color: var(--rouge); }
@@ -262,163 +260,132 @@ body.mode-portefeuille #filtre, body.mode-portefeuille #vs, body.mode-portefeuil
 body.vue-pf #ajout-suivi { display: none; }
 
 /* =====================================================================
-   THÈME « SALLE DES MARCHÉS »
-   Encre marine et papier ivoire (presse financière), or pour l'accent,
-   émeraude pour la hausse, corail pour la baisse.
-   Typo : titres à empattements (New York), texte SF, chiffres alignés (tabulaires).
-   Mouvements : courts (150-260 ms), courbe « ease-out » marquée, désactivés si
-   l'utilisateur a choisi « Réduire les animations » dans les réglages du Mac.
+   THÈME : un outil de travail. Gris neutres, une seule police (IBM Plex Sans, chiffres alignés),
+   une seule couleur d'accent. Le vert et le rouge ne servent qu'à la hausse et à la baisse.
+   Pas d'ombre (sauf ce qui flotte), pas d'animation d'entrée, des filets plutôt que des cartes.
    ===================================================================== */
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; src: url(tiers/IBMPlexSans-Regular.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; src: url(tiers/IBMPlexSans-Medium.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600 700; src: url(tiers/IBMPlexSans-SemiBold.woff2) format("woff2"); }
 :root {
-  --fond: #0A0F1C; --carte: #10182A; --texte: #ECE8DF; --doux: #8D94A5; --bord: #1E2940;
-  --accent: #D4AF6A; --accent-doux: rgba(212,175,106,.13); --survol: #162038; --sur-accent: #0A0F1C;
-  --or: #D4AF6A; --or-doux: rgba(212,175,106,.12);
-  --eu: #3BC48F; --rouge: #FF6B5A; --orange: #F2A65A; --us: #8DB6FF; --growth: #E9B866;
-  --ombre: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
+  --fond: #060B0E; --carte: #0B1418; --texte: #E9EDE6; --doux: #9DB2B8; --bord: #1C2C33;
+  --accent: #BFE3DD; --accent-doux: rgba(191,227,221,.09); --survol: #111F25; --sur-accent: #06110F;
+  --or: var(--accent); --or-doux: var(--accent-doux); --terre: #DCC68A; --sable: #A89664; --mer: #0A1A22; --haut-fond: #27505F;
+  --eu: #46B881; --rouge: #EE6A5F; --orange: #C98438; --us: #9DB2B8; --growth: #C98438; --saisie: #7DB2EC;
+  --s1: #5B9BE0; --s2: #C98438; --s3: #2FA594; --s4: #A07FDD;
+  --ombre: none; --flottant: 0 8px 28px rgba(0,0,0,.5);
+  --police: "IBM Plex Sans", "Segoe UI", "Helvetica Neue", Arial, sans-serif; --serif: var(--police); --mono: var(--police);
+  --r: 3px; --rapide: 120ms; --normal: 180ms; --ease: cubic-bezier(0.4, 0, 0.2, 1); --ease-io: var(--ease);
   color-scheme: dark;
-  --serif: "New York", ui-serif, "Iowan Old Style", Cambria, Georgia, serif;
-  --mono: ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, monospace;
-  --ease: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-io: cubic-bezier(0.77, 0, 0.175, 1);
-  --rapide: 160ms; --normal: 240ms;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fond: #0A0F1C; --carte: #10182A; --texte: #ECE8DF; --doux: #8D94A5; --bord: #1E2940;
-    --accent: #D4AF6A; --accent-doux: rgba(212,175,106,.13); --survol: #162038; --sur-accent: #0A0F1C;
-    --or: #D4AF6A; --or-doux: rgba(212,175,106,.12);
-    --eu: #3BC48F; --rouge: #FF6B5A; --orange: #F2A65A; --us: #8DB6FF; --growth: #E9B866;
-    --ombre: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
-  }
-}
-
-/* Thème clair : papier ivoire, encre marine, or plus soutenu pour rester lisible sur fond clair */
 :root[data-theme="light"] {
-  --fond: #F6F3EC; --carte: #FFFFFF; --texte: #141B2D; --doux: #5E6578; --bord: #E3DDCF;
-  --accent: #946F22; --accent-doux: rgba(148,111,34,.10); --survol: #F2EDE1; --sur-accent: #FFFFFF;
-  --or: #946F22; --or-doux: rgba(148,111,34,.10);
-  --eu: #12805A; --rouge: #C23B2E; --orange: #B4621A; --us: #2B5EB5; --growth: #9A6A12;
-  --ombre: 0 1px 2px rgba(20,27,45,.06), 0 10px 28px rgba(20,27,45,.08);
-  --saisie: #2B5EB5;
+  --fond: #F3F7F6; --carte: #E6EFF0; --texte: #12303D; --doux: #4B6670; --bord: #BFD0D4;
+  --accent: #0F5C63; --accent-doux: rgba(15,92,99,.09); --survol: #DDE9EB; --sur-accent: #FFFFFF; --terre: #7A5F16; --sable: #EFDFAC; --mer: #CFE4EB; --haut-fond: #8FC1D2;
+  --eu: #12734A; --rouge: #B5321F; --orange: #96601A; --us: #4B6670; --growth: #96601A; --saisie: #1F6FA8;
+  --s1: #1F6FA8; --s2: #B5651D; --s3: #0B8F78; --s4: #0F5C63;
+  --flottant: 0 8px 28px rgba(20,25,30,.16);
   color-scheme: light;
 }
-:root { --saisie: #6EA8FF; }
-:root[data-theme="light"] { --saisie: #2B5EB5; }
+body { font: 14px/1.5 var(--police); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font-family: var(--police); }
+h1, h2, h3, .titre-section, .gg-tete .t { font-weight: 600; letter-spacing: 0; }
+.panneau-pf h2 { font-size: 20px; } .hausse, .t-a .hausse { color: var(--eu); } .baisse { color: var(--rouge); }
 
-body { font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; letter-spacing: -0.003em; }
-h1, h2, h3, .titre-section, .gg-tete .t, .boite h2 { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; }
-.titre { align-items: center; }
-.titre h1 { font-size: 32px; display: flex; align-items: center; gap: 12px; }
-.titre .logo { width: 34px; height: 34px; flex: none; }
-.titre span { font-size: 13px; text-transform: uppercase; letter-spacing: .14em; color: var(--or); font-weight: 600; }
-header { position: relative; }
-body:not(.compact) header::after { content: ""; position: absolute; left: 32px; right: 32px; bottom: 0; height: 1px;
-  background: linear-gradient(90deg, var(--or) 0, var(--or) 64px, var(--bord) 64px); }
-body.compact header { background: color-mix(in srgb, var(--carte) 88%, transparent); backdrop-filter: saturate(1.4) blur(12px); }
+/* En-tête : la recherche, et rien d'autre */
+header, body.compact header { padding: 12px 28px; border-bottom: 1px solid var(--bord); background: var(--fond); }
+.barre { max-width: none; gap: 18px; }
+.recherche { flex: 1 1 280px; max-width: 560px; } .recherche input { font-size: 14px; padding: 8px 12px 8px 36px; background: var(--carte); }
+.recherche .loupe { left: 11px; width: 15px; height: 15px; } .recherche .pastille-c { left: 14px; }
+.recherche input:focus { border-color: var(--accent); box-shadow: none; }
+.suggestions, .cmd, .tm-bulle, .rq-bulle { box-shadow: var(--flottant); }
+.recents { margin-top: 8px; gap: 14px; } .chip { border: 0; background: none; padding: 0; color: var(--doux); font-size: 12.5px; } .chip:hover { color: var(--accent); }
+.recents .lbl { font-size: 12.5px; }
+main { padding: 0 28px 24px; } .outils { padding: 7px 28px; gap: 6px; background: var(--fond); }
+.outils button { border-color: transparent; background: none; color: var(--doux); padding: 4px 8px; } .outils button:hover { color: var(--texte); background: var(--survol); }
+.outils .doc-direct { color: var(--accent); font-weight: 500; } #titre-rapport { color: var(--texte); font-weight: 500; }
 
-/* Étiquettes en petites capitales, chiffres en police à chasse fixe */
-.kpis-s .l, .cartes-macro .l, .indice .z, .entete-sugg, .carte-a h3 small, .titre-section small {
-  text-transform: uppercase; letter-spacing: .07em; font-size: 11px; font-weight: 600; }
-.indice .val, .kpis-s .v, .cartes-macro .v, .t-a .num, .t-pf td, .gg-tete .chiffres b { font-family: var(--mono); letter-spacing: -0.02em; }
-.indice .val { font-size: 17px; font-weight: 600; }
-.indice .var { overflow: hidden; text-overflow: ellipsis; }
-.indice .var .z { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 11px; }
-.kpis-s .v, .cartes-macro .v { font-weight: 600; }
-.tk, .sugg .tk, .t-a .tk, .t-pf td.tk { color: var(--accent); }
-.hausse, .t-a .hausse { color: var(--eu); } .baisse { color: var(--rouge); }
+/* Onglets et choix : un trait sous le choix actif */
+.segment { border: 0; padding: 0; background: none; gap: 14px; } .segment button { padding: 4px 0; font-size: 13.5px; border-bottom: 2px solid transparent; border-radius: 0; }
+.segment button:hover { color: var(--texte); } .segment button.on { background: none; color: var(--texte); border-bottom-color: var(--accent); }
+.onglets, .presets { gap: 16px; } .onglets button, .presets button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--doux); padding: 4px 0; font-size: 13.5px; }
+.onglets button:hover, .presets button:hover { color: var(--texte); } .onglets button.on, .presets button.on { background: none; color: var(--texte); border-color: transparent transparent var(--accent); }
+.ordre .sens { gap: 6px; } .ordre .sens button { padding: 5px 12px; border-radius: var(--r); border: 1px solid var(--bord); } .ordre .sens button.on { color: var(--sur-accent); border-color: transparent; }
+.bouton { background: var(--accent); color: var(--sur-accent); padding: 7px 14px; font-weight: 500; } .bouton.secondaire { background: none; color: var(--texte); border: 1px solid var(--bord); }
+.bouton.secondaire:hover:not(:disabled) { border-color: var(--doux); } select { padding: 6px 8px; font-size: 13.5px; }
 
-/* Cartes, boutons et commandes */
-.carte-a, .panneau-pf .carte, .indice, .boite, .suggestions { border-radius: 14px; box-shadow: var(--ombre); }
-.carte-a h3 { font-family: var(--serif); font-size: 16px; }
-.bouton { background: var(--accent); color: var(--sur-accent); border-radius: 10px; letter-spacing: .01em;
-  transition: transform var(--rapide) var(--ease), filter var(--rapide) var(--ease), opacity var(--rapide); }
-.bouton:hover:not(:disabled) { filter: brightness(1.08); }
-.bouton.secondaire { background: transparent; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
-.segment { border-radius: 11px; background: var(--carte); box-shadow: var(--ombre); }
-.segment button { border-radius: 8px; transition: background var(--rapide) var(--ease), color var(--rapide) var(--ease), transform var(--rapide) var(--ease); }
-.segment button.on, .onglets button.on, .presets button.on { background: var(--accent); color: var(--sur-accent); }
-.segment button.on .compteur { background: color-mix(in srgb, var(--sur-accent) 22%, transparent); color: var(--sur-accent); }
-.compteur { background: var(--or-doux); color: var(--or); }
-button:active:not(:disabled), .chip:active, .indice:active { transform: scale(0.97); }
-.recherche input { border-radius: 12px; transition: border-color var(--rapide) var(--ease), box-shadow var(--normal) var(--ease); }
-.recherche input:focus { border-color: var(--or); box-shadow: 0 0 0 4px var(--or-doux), var(--ombre); }
-.indice { transition: transform var(--normal) var(--ease), box-shadow var(--normal) var(--ease), border-color var(--rapide); }
-.indice:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--or) 60%, var(--bord)); }
-.indice.actif { border-color: var(--or); box-shadow: 0 0 0 3px var(--or-doux), var(--ombre); }
-.chip { transition: border-color var(--rapide) var(--ease), transform var(--rapide) var(--ease); }
-.chip:hover { border-color: var(--or); }
-.t-a tr.cliquable td, .t-pf tr td { transition: background var(--rapide) var(--ease); }
-.progres div { background: linear-gradient(90deg, var(--accent), var(--or)); transition: width .6s var(--ease); }
-.lecture-s { background: var(--or-doux); border-left: 3px solid var(--or); }
-.cartes-macro div { border-left-width: 3px; }
-::selection { background: var(--or-doux); }
+/* Panneaux : la page elle-même, sans boîte autour */
+.panneau-pf { max-width: 1240px; margin-top: 18px; } .panneau-pf .carte { background: none; border: 0; padding: 0; }
+.carte-a { background: none; border: 0; border-top: 1px solid var(--bord); padding: 12px 0 0; border-radius: 0; }
+.kpis-s, .cartes-macro { gap: 14px 24px; } .kpis-s > div, .cartes-macro > div { background: none; border: 0; border-top: 1px solid var(--bord); border-radius: 0; padding: 8px 0 0; }
+.kpis-s .l { font-size: 12.5px; } .kpis-s .v, .cartes-macro .v { font-size: 19px; font-weight: 600; }
+.lecture-s { background: var(--carte); } .badge { border: 0; padding: 0; font-weight: 400; font-size: 12.5px; }
+.progres { height: 3px; } .boite { border: 0; background: none; } .squelette { display: none; }
+.tk, .sugg .tk, .t-a .tk, .t-pf td.tk { color: var(--texte); font: 500 13px var(--police); }
 
-/* Bandeau défilant des marchés (accueil) */
-.bandeau { position: relative; overflow: hidden; border-block: 1px solid var(--bord); margin: 4px 0 6px;
-  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
-.bandeau .defile { display: flex; width: max-content; gap: 34px; padding: 9px 0; animation: defile 70s linear infinite; }
-.bandeau:hover .defile { animation-play-state: paused; }
-.bandeau .item { font-size: 13px; white-space: nowrap; display: inline-flex; gap: 8px; align-items: baseline; cursor: pointer; }
-.bandeau .item b { font-weight: 600; } .bandeau .item span { font-family: var(--mono); }
-@keyframes defile { to { transform: translateX(-50%); } }
+/* Accueil */
+.accueil { padding-top: 18px; } .accueil > * { max-width: 1280px; }
+.titre-section { font-size: 17px; margin: 0 0 8px; } .carte-a h3 { font-size: 15px; } .carte-a h3 small, .titre-section small { font-size: 12.5px; }
+.bloc-accueil + .bloc-accueil { margin-top: 30px; } .bloc-accueil > .titre-section + .carte-a { padding-top: 10px; }
+.marches { display: grid; grid-template-columns: minmax(330px, 5fr) 7fr; gap: 32px; align-items: start; }
+.t-ind { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.t-ind th { font-weight: 400; color: var(--doux); font-size: 12.5px; text-align: right; padding: 3px 6px; border-bottom: 1px solid var(--bord); } .t-ind th:first-child { text-align: left; }
+.t-ind td { padding: 5.5px 6px; border-bottom: 1px solid var(--bord); text-align: right; white-space: nowrap; } .t-ind td:first-child { text-align: left; }
+.t-ind tr.indice { cursor: pointer; } .t-ind tr.indice:hover td { background: var(--survol); } .t-ind tr.indice.actif td { background: var(--accent-doux); }
+.t-ind tr.indice.actif td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+.gg-tete .t { font-size: 17px; } .gg-tete .aide { font-size: 13px; } #gg-graphe { height: 330px; margin-top: 10px; }
+.colonnes-a, .trois-a { gap: 32px; margin-top: 0; } .plus { background: none; color: var(--doux); font-weight: 400; } .perso-bouton { border: 0 !important; color: var(--doux) !important; padding: 0; font-weight: 400; font-size: 13px; }
+@media (max-width: 1080px) { .marches { grid-template-columns: 1fr; } }
 
-/* Entrées en douceur */
-@keyframes entree { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes apparait { from { opacity: 0; transform: translateY(-4px) scale(.985); } to { opacity: 1; transform: none; } }
-.suggestions.ouvert { animation: apparait var(--rapide) var(--ease); transform-origin: top center; }
-.panneau-pf.ouvert, .chargement.ouvert .boite, iframe.ouvert, .outils.ouvert { animation: entree var(--normal) var(--ease); }
-.accueil > * { animation: entree 420ms var(--ease) both; }
-.accueil > :nth-child(2) { animation-delay: 40ms; } .accueil > :nth-child(3) { animation-delay: 80ms; }
-.accueil > :nth-child(4) { animation-delay: 120ms; } .accueil > :nth-child(5) { animation-delay: 160ms; }
-.accueil > :nth-child(n+6) { animation-delay: 200ms; }
-.grille-indices .indice { animation: entree 360ms var(--ease) both; }
-.grille-indices .indice:nth-child(2) { animation-delay: 25ms; } .grille-indices .indice:nth-child(3) { animation-delay: 50ms; }
-.grille-indices .indice:nth-child(4) { animation-delay: 75ms; } .grille-indices .indice:nth-child(5) { animation-delay: 100ms; }
-.grille-indices .indice:nth-child(6) { animation-delay: 125ms; } .grille-indices .indice:nth-child(7) { animation-delay: 150ms; }
-.grille-indices .indice:nth-child(n+8) { animation-delay: 175ms; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important;
     transition-duration: 1ms !important; animation-delay: 0ms !important; }
-  .bandeau .defile { animation: none; }
-  .bandeau { overflow-x: auto; }
 }
 </style>
+<link rel="stylesheet" href="vigie.css">
+<link rel="stylesheet" href="identite.css">
+<link rel="stylesheet" href="postes.css">
+<link rel="stylesheet" href="accueil.css">
+<link rel="stylesheet" href="scenes.css">
 </head>
 <body>
 
 <header>
-  <div class="titre"><h1><svg class="logo" viewBox="0 0 34 34" aria-hidden="true">
-      <rect x="1" y="1" width="32" height="32" rx="8" fill="var(--accent)"/>
-      <path d="M7 23l6-6 4 4 9-10" fill="none" stroke="var(--sur-accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="26" cy="11" r="2.6" fill="var(--or)"/></svg>Analyse Actions</h1><span>Euronext · États-Unis · Europe · Monde</span></div>
-  <div class="modes">
-    <div id="mode" class="modes-groupes">
-      <div class="segment" aria-label="Marchés">
-        <button data-m="simple" class="on">Analyser</button>
-        <button data-m="comparer">Comparer</button>
-        <button data-m="graphique">Graphique</button>
-        <button data-m="carte">Carte du marché</button>
-        <button data-m="marches">Devises &amp; matières</button>
-        <button data-m="macro">Économie</button>
-        <button data-m="options">Options</button>
-        <button data-m="dcf">DCF</button>
-        <button data-m="secteurs">Secteurs</button>
-      </div>
-      <div class="segment" aria-label="Mes outils">
-        <button data-m="portefeuille">Portefeuille<span class="compteur" id="nb-pf">0</span></button>
-        <button data-m="suivi">Suivi<span class="compteur" id="nb-suivi">0</span></button>
-        <button data-m="fictifs">Bourse fictive</button>
-        <button data-m="etf">ETF</button>
-        <button data-m="simulateur">Simulateur</button>
-        <button data-m="screener">Filtre</button>
-      </div>
-    </div>
-  </div>
   <div class="barre">
-    <button class="bouton secondaire" id="bouton-accueil" title="Revenir au tableau de bord des marchés">⌂ Accueil</button>
-    <div class="recherche" id="bloc1" style="--c: var(--accent)">
+    <button class="marque" id="bouton-accueil" title="Retour à l'accueil">Vigie</button>
+    <nav id="mode" aria-label="Navigation">
+      <div class="menu"><button class="menu-t" aria-haspopup="true" aria-expanded="false">Actions</button><div class="menu-l">
+        <button data-m="simple" class="on">Analyser une action</button>
+        <button data-m="comparer">Comparer deux actions</button>
+        <button data-m="screener">Filtrer les actions</button>
+        <button data-m="dcf">Modèle DCF</button>
+        <button data-m="options">Options cotées</button>
+      </div></div>
+      <div class="menu"><button class="menu-t" aria-haspopup="true" aria-expanded="false">Marchés</button><div class="menu-l">
+        <button data-m="carte">Carte du marché</button>
+        <button data-m="publications">Publications</button>
+        <button data-m="speculateurs">Spéculateurs</button>
+        <button data-m="saisons">Saisons</button>
+        <button data-m="tendances">Tendances</button>
+        <button data-m="secteurs">Secteurs</button>
+        <button data-m="marches">Devises et matières premières</button>
+        <button data-m="macro">Économie et calendrier</button>
+        <button data-m="etf">ETF</button>
+      </div></div>
+      <div class="menu"><button class="menu-t" aria-haspopup="true" aria-expanded="false">Mes placements</button><div class="menu-l">
+        <button data-m="portefeuille">Portefeuille<span class="compteur" id="nb-pf"></span></button>
+        <button data-m="optimal">Portefeuille optimal</button>
+        <button data-m="suivi">Liste de suivi<span class="compteur" id="nb-suivi"></span></button>
+        <button data-m="fictifs">Bourse fictive</button>
+        <button data-m="simulateur">Simulateur d'épargne</button>
+      </div></div>
+      <div class="menu"><button class="menu-t" aria-haspopup="true" aria-expanded="false">Risque et documents</button><div class="menu-l">
+        <button data-m="risque">Risque du portefeuille</button>
+        <button data-m="risque" data-onglet="vigie">Alertes de marché</button>
+        <button data-m="documents">Documents PDF</button>
+      </div></div>
+    </nav>
+    <div class="recherche" id="bloc1" style="--c: var(--s1)">
       <svg class="loupe" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
            stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
       <span class="pastille-c"></span>
@@ -427,26 +394,38 @@ button:active:not(:disabled), .chip:active, .indice:active { transform: scale(0.
       <div class="suggestions" role="listbox"></div>
     </div>
     <span id="vs">vs</span>
-    <div class="recherche" id="bloc2" style="--c: var(--orange)">
+    <div class="recherche" id="bloc2" style="--c: var(--s2)">
       <span class="pastille-c"></span>
       <input id="champ2" type="text" autocomplete="off" spellcheck="false"
              placeholder="Deuxième action (un concurrent du même secteur)">
       <div class="suggestions" role="listbox"></div>
     </div>
+    <label class="periode">Rapport sur
+    <select id="periode" title="Période analysée">
+      <option value="1y">1 an</option><option value="2y">2 ans</option>
+      <option value="5y" selected>5 ans</option><option value="10y">10 ans</option>
+      <option value="max">Max</option>
+    </select>
+    </label>
+    <button class="bouton" id="lancer-comp" disabled>Comparer</button>
+    <button id="musique-tete" class="mu-tete"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><i></i><i></i><i></i><i></i></button>
+    <div class="menu a-droite"><button class="menu-t" aria-haspopup="true" aria-expanded="false">Réglages</button><div class="menu-l">
+        <button id="ouvrir-cmd">Commandes au clavier<kbd>⌘K</kbd></button>
+        <button id="bouton-theme" data-reste></button>
+        <button id="bouton-halo" data-reste></button>
+        <button id="halo-apercu" data-reste>Voir un aperçu du halo</button>
+        <button id="bouton-musique" data-reste></button>
+        <label class="mu-volume" data-reste>Volume<input id="musique-volume" type="range" min="0" max="100" step="1"></label>
+        <button id="ouvrir-tel">Vigie sur iPhone</button>
+        <div class="menu-s">Limiter la recherche à</div>
     <div class="segment" id="filtre">
       <button data-f="tous" class="on">Tous</button>
       <button data-f="eu">Euronext</button>
       <button data-f="us">États-Unis</button>
       <button data-f="europe" title="Francfort, Londres, Zurich, Madrid, Stockholm">Europe</button>
     </div>
-    <select id="periode" title="Période analysée">
-      <option value="1y">1 an</option><option value="2y">2 ans</option>
-      <option value="5y" selected>5 ans</option><option value="10y">10 ans</option>
-      <option value="max">Max</option>
-    </select>
-    <button class="bouton" id="lancer-comp" disabled>Comparer</button>
-    <button class="bouton-cmd bouton-theme" id="bouton-theme" title="Changer de thème (sombre, clair, ou automatique selon le Mac)" aria-label="Changer de thème"></button>
-    <button class="bouton-cmd" id="ouvrir-cmd" title="Barre de commandes : tape une action ou une commande">⌘K <span>Commandes</span></button>
+        <p class="note-a"><span id="nb-total">…</span> actions dans la recherche</p>
+    </div></div>
   </div>
   <div class="recents" id="recents"></div>
 </header>
@@ -455,11 +434,13 @@ button:active:not(:disabled), .chip:active, .indice:active { transform: scale(0.
   <span id="titre-rapport"></span>
   <span id="message-export" role="status" aria-live="polite"></span>
   <span style="flex:1"></span>
-  <button id="voir-graphique" title="Graphique interactif : bougies, volumes, indicateurs">📈 Graphique</button>
+  <button id="voir-graphique" title="Graphique interactif : bougies, volumes, indicateurs">Graphique</button>
   <button id="ajout-pf" title="Ajouter cette action à ton portefeuille">+ Portefeuille</button>
-  <button id="ajout-suivi" title="Surveiller cette action (alertes, agenda des résultats et dividendes)">☆ Suivre</button>
-  <button id="ouvrir-journal" title="Ton journal d'investissement pour cette action : pourquoi tu l'achètes, à quel prix tu vendrais">📝 Journal</button>
+  <button id="ajout-suivi" title="Surveiller cette action (alertes, agenda des résultats et dividendes)">Suivre</button>
+  <button id="ouvrir-journal" title="Ton journal d'investissement pour cette action : pourquoi tu l'achètes, à quel prix tu vendrais">Journal</button>
   <button id="retour-pf" title="Revenir à la liste des actions du portefeuille">Modifier le portefeuille</button>
+  <button id="vers-analyse" class="doc-direct" title="Créer un rapport PDF de 8 pages sur cette action">Analyse 8 pages</button>
+  <button id="vers-risque" class="doc-direct" title="Créer une fiche PDF de 8 pages sur le risque de cette action">Fiche risque</button>
   <button id="export-note" title="Enregistrer la note d'analyse d'une page (verdict, football field, chiffres clés) en PDF">Note PDF</button>
   <button id="export-pdf" title="Enregistrer le rapport en PDF">PDF</button>
   <button id="export-xlsx" title="Enregistrer tous les chiffres dans un classeur Excel">Excel</button>
@@ -481,29 +462,66 @@ button:active:not(:disabled), .chip:active, .indice:active { transform: scale(0.
     <span class="note-a" id="j-msg" role="status" aria-live="polite"></span></div>
 </aside>
 
+<aside class="tiroir-journal" id="tiroir-tel" role="dialog" aria-labelledby="tel-titre" hidden>
+  <button class="fermer-j" id="fermer-tel" aria-label="Fermer les notifications">×</button>
+  <h3 id="tel-titre">Vigie sur iPhone</h3>
+  <div id="mob-corps"></div>
+  <h3 class="tel-suite">Notifications</h3>
+  <div id="tel-corps"></div>
+</aside>
+
+<div class="halo" id="halo" aria-hidden="true"></div>
+<div class="nouvelle" id="nouvelle" role="status" hidden></div>
+
 <main>
   <section class="accueil" id="accueil">
-    <p class="intro"><b id="nb-total">…</b> actions (Euronext, toutes les actions américaines, grands indices européens), et toute autre action de Yahoo Finance par la recherche · 8 parties d'analyse ·
-      comparaison de deux entreprises · portefeuille et Markowitz · exports PDF et Excel.
-      Tape un nom dans la barre de recherche, ou clique sur une action ci-dessous.</p>
-
-    <div class="bandeau" id="bandeau" aria-label="Cours des marchés"><div class="defile" id="defile"></div></div>
-    <div class="titre-section">Les marchés <small id="maj-indices"></small></div>
-    <div class="grille-indices" id="indices">
-      <div class="squelette"></div><div class="squelette"></div><div class="squelette"></div>
-      <div class="squelette"></div><div class="squelette"></div><div class="squelette"></div>
-    </div>
-    <div class="carte-a grand-graphe">
-      <div class="gg-tete">
-        <div><div class="t" id="gg-titre">Chargement…</div><div class="aide" id="gg-aide"></div>
-          <div class="chiffres" id="gg-chiffres"></div></div>
-        <div class="segment periodes" id="gg-periodes">
-          <button data-p="1m">1 mois</button><button data-p="6m">6 mois</button>
-          <button data-p="1y" class="on">1 an</button><button data-p="5y">5 ans</button>
-          <button data-p="10y">10 ans</button><button data-p="max">Tout</button>
-        </div>
+<div id="vitrine"><button type="button" id="vt-retour">Tableau de bord</button><div class="vt-fond" aria-hidden="true"><div class="vt-fixe"><div id="vt-ciel"></div><div class="derriere" id="vt-titre">Vigie</div><canvas id="vt-gl"></canvas><canvas id="vt-points"></canvas><div id="vt-lueur"></div><div id="vt-ville" aria-hidden="true"></div><canvas id="vt-scene"></canvas></div></div>
+<section id="vt-s1"><div class="f"><div class="bloc g"><p id="vt-t1">Lecture des marchés…</p></div><div class="bloc d"><p id="vt-t1b"></p></div><div class="vt-acces"><button type="button" id="vt-a1">Chercher une action</button><button type="button" id="vt-a2">Voir les cours</button></div></div></section>
+<section id="vt-s2"><div class="f"><div class="bloc"><span class="nb" id="vt-n2"></span><h2 id="vt-h2"></h2><p id="vt-t2"></p></div></div></section>
+<section id="vt-s3"><div class="f"><div class="bloc"><span class="nb" id="vt-n3"></span><h2>avions en vol</h2><p id="vt-t3"></p></div></div></section>
+<section id="vt-s4"><div class="f"><div class="bloc"><h2>Quelle action regarder&nbsp;?</h2><form id="vt-form"><div class="recherche" id="bloc3"><input id="champ3" autocomplete="off" spellcheck="false" aria-label="Rechercher une action" placeholder="LVMH, Apple, TotalEnergies…"><div class="suggestions" role="listbox"></div></div><button>Analyser</button></form><p class="ex">Comptes, valorisation, risque et dossier complet.</p></div></div></section>
+<section id="vt-s5" aria-label="Les grandes Bourses"><div class="f"><div class="coin" id="vt-cote"><p id="vt-ind"></p><span id="vt-der"></span><p><span id="vt-evo"></span><span id="vt-jour"></span></p></div><div class="coin" id="vt-bati"><p id="vt-bat"></p><p id="vt-batt"></p><p id="vt-etat"></p><p id="vt-loc"></p><p id="vt-hor"></p></div><div class="rail"><button class="fl" id="vt-prec" aria-label="Bourse précédente">←</button><div><i></i><i id="vt-fil2"></i><div id="vt-villes"></div></div><button class="fl" id="vt-suiv" aria-label="Bourse suivante">→</button></div></div></section>
+<section id="vt-s6" aria-label="Actualités économiques"><div class="f"><div class="feuille"></div><div id="vt-cote6"><h2>Les dernières dépêches</h2><span id="vt-h6"></span><p id="vt-src6"></p><a id="vt-lire" target="_blank" rel="noopener noreferrer">Lire l'article</a><div class="nav6"><button class="fl" id="vt-p6" aria-label="Dépêche précédente">↑</button><button class="fl" id="vt-d6" aria-label="Dépêche suivante">↓</button><span id="vt-n6"></span></div></div><ol class="cache" id="vt-liste6"></ol></div></section>
+</div>
+    <div class="bulletin" id="bulletin">
+      <div class="gl-vue"><canvas id="globe" aria-label="Globe des places financières"></canvas><div class="gl-voile"></div><div class="gl-bulle" id="gl-bulle" hidden></div></div>
+      <div class="vi-vue"><canvas id="ville" aria-label="Ville en relief : une tour par entreprise. Les cinq plus grosses sont aussi dans le panneau du bas."></canvas><div class="gl-bulle" id="vi-bulle" hidden></div>
+        <div class="fi-tete vi-tete" id="vi-tete"><h2 id="vi-nom"></h2><span class="fi-code" id="vi-code"></span><span class="fi-cours" id="vi-cours"></span><span id="vi-var"></span><span class="fi-msg" id="vi-sous" role="status"></span><div class="ps-barre vi-outils"><select id="vi-choix" aria-label="Changer de ville"></select><button id="vi-indice">Graphique de l'indice</button><button id="vi-moins" aria-label="Reculer">−</button><button id="vi-plus" aria-label="Approcher">+</button></div></div>
+        <div class="vi-bas" id="vi-bas"><div class="fi-bande" id="vi-note"></div><div class="vi-panneaux" id="vi-panneaux"></div></div></div>
+      <div class="bu-texte"><p class="bu-quart" id="bu-quart"></p><h1 id="bu-titre">La vigie scrute l'horizon</h1><p id="bu-corps"></p><button type="button" class="ac-voir" id="ac-voir">Visite en images</button></div>
+      <div class="segment" id="gl-vues"><button data-v="globe" class="on">Places</button><button data-v="detroits">Bateaux</button><button data-v="avions">Avions</button><button data-v="portefeuille">Portefeuille</button><button data-v="ville">Ville</button><button data-v="reseau">Réseau</button></div>
+      <div class="fx" id="fx"></div><div class="fx-temps" id="fx-temps" hidden></div><div class="gl-zoom" id="gl-zoom"><button id="gl-plus" aria-label="Approcher">+</button><button id="gl-moins" aria-label="Reculer">−</button></div>
+      <p class="gl-aide" id="gl-aide"></p>
+      <div class="bandeaux">
+        <div class="bandeau"><b>Cours</b><div class="defile"><div id="bd-cours"></div></div></div>
+        <div class="bandeau"><b>Dépêches</b><div class="defile lent"><div id="bd-news"></div></div></div>
       </div>
-      <svg id="svg-gg" viewBox="0 0 1000 300" preserveAspectRatio="none"></svg>
+    </div>
+    <div class="places">
+      <figure class="bu-houle"><div class="titre-section">La houle des marchés</div><svg id="bu-houle" role="img" aria-label="Volatilité de six places sur deux ans"></svg><figcaption id="bu-legende"></figcaption></figure>
+      <div class="gl-cote">
+        <div class="titre-section">Places financières</div>
+        <div class="gl-liste"><table class="t-ind"><tbody id="gl-places"><tr><td>Chargement…</td></tr></tbody></table></div>
+      </div>
+    </div>
+
+    <div class="marches">
+      <div><div class="titre-section">Les marchés <small id="maj-indices"></small></div>
+        <table class="t-ind"><thead><tr><th>Indice</th><th>Dernier</th><th>Jour</th><th id="th-annee">Année</th></tr></thead>
+          <tbody id="indices"><tr><td>Chargement…</td></tr></tbody></table></div>
+      <div class="grand-graphe">
+        <div class="gg-tete">
+          <div class="t" id="gg-titre">Chargement…</div>
+          <div class="segment periodes" id="gg-periodes">
+            <button data-p="1m">1 mois</button><button data-p="6m">6 mois</button>
+            <button data-p="1y" class="on">1 an</button><button data-p="5y">5 ans</button>
+            <button data-p="10y">10 ans</button><button data-p="max">Tout</button>
+          </div>
+        </div>
+        <div class="gg-tete"><div class="chiffres" id="gg-chiffres"></div></div>
+        <div id="gg-graphe"></div>
+        <p class="note-a" id="gg-aide"></p>
+      </div>
     </div>
 
     <div class="colonnes-a">
@@ -548,11 +566,30 @@ button:active:not(:disabled), .chip:active, .indice:active { transform: scale(0.
     </div>
   </section>
 
+  <section class="panneau-pf" id="panneau-optimal">
+    <div class="carte">
+      <h2>Portefeuille optimal</h2>
+      <p class="aide">Choisis ce que tu cherches, ton capital et tes marchés : l'app calcule quelles actions prendre et combien de chacune, d'après leurs 5 dernières années.</p>
+      <div class="s3 op" id="op-scene">
+        <form class="op-form" id="op-form">
+          <fieldset><legend>Ton profil</legend><div id="op-profils"></div></fieldset>
+          <fieldset><legend>Quelles actions ?</legend><div id="op-marches"></div></fieldset>
+          <div class="op-duo"><label class="op-champ">Capital de départ (€)<input id="op-capital" type="number" min="100" max="10000000" step="any" value="5000" required></label>
+            <label class="op-champ"><span>Nombre d'actions : <output id="op-nb">8</output></span><input id="op-nombre" type="range" min="3" max="25" value="8"></label></div>
+          <label class="op-coche"><input type="checkbox" id="op-entieres" checked>Actions entières seulement (décoche si ton courtier vend des fractions)</label>
+          <div class="op-valider"><button class="bouton" id="op-lancer">Calculer</button><span id="op-etat" role="status"></span></div>
+        </form>
+        <button type="button" id="op-revoir">Revoir la charge</button>
+      </div>
+      <div id="op-resultat"></div>
+    </div>
+  </section>
+
   <section class="panneau-pf" id="panneau-suivi">
     <div class="carte">
       <h2>Liste de suivi et agenda</h2>
       <p class="aide">Les actions que tu surveilles sans forcément les détenir. Ajoute-les avec la recherche ou le
-        bouton « ☆ Suivre » d'un rapport. Tant que l'application est ouverte, elle vérifie toutes les 15 minutes tes
+        bouton « Suivre » d'un rapport. Tant que l'application est ouverte, elle vérifie toutes les 15 minutes tes
         alertes et t'envoie une <b>notification</b> : baisse du jour supérieure au seuil, cours sous le plancher ou
         au-dessus du plafond.</p>
       <div id="liste-suivi"></div>
@@ -564,7 +601,7 @@ button:active:not(:disabled), .chip:active, .indice:active { transform: scale(0.
         <div><h3>Dernières alertes</h3><ul class="agenda" id="alertes"><li>Aucune alerte.</li></ul></div>
       </div>
       <h3>Mon journal d'investissement</h3>
-      <div id="liste-journal"><p class="note-a">Aucune note pour l'instant : ouvre le rapport d'une action puis « 📝 Journal ».</p></div>
+      <div id="liste-journal"><p class="note-a">Aucune note pour l'instant : ouvre le rapport d'une action puis « Journal ».</p></div>
     </div>
   </section>
 
@@ -639,7 +676,7 @@ button:active:not(:disabled), .chip:active, .indice:active { transform: scale(0.
         mondial. Frais de courtage et dividendes sont pris en compte. Pour <b>tester une stratégie sur le passé</b>,
         démarre le portefeuille à une date ancienne : les ordres s'exécutent alors au cours de clôture de la date choisie.</p>
       <div id="fx-liste"></div>
-      <details class="ordre" id="fx-creation"><summary><b>+ Créer un portefeuille fictif</b></summary>
+      <details class="ordre" id="fx-creation"><summary><b>Créer un portefeuille fictif</b></summary>
         <div class="champs">
           <label>Nom<input id="fx-nom" value="Mon portefeuille fictif" maxlength="60"></label>
           <label>Capital de départ (€)<input id="fx-capital" type="number" min="100" step="1000" value="10000"></label>
@@ -652,27 +689,49 @@ button:active:not(:disabled), .chip:active, .indice:active { transform: scale(0.
     </div>
   </section>
 
-  <section class="panneau-pf" id="panneau-graphique">
-    <div class="carte">
-      <div class="fictifs-tete">
-        <div><h2 id="gp-titre" style="margin:0">Graphique interactif</h2><div class="note-a" id="gp-sous">Choisis une action avec la barre de recherche (ou ⌘K puis « G LVMH »).</div></div>
-        <div class="segment" id="gp-periodes">
-          <button data-p="1mo">1M</button><button data-p="3mo">3M</button><button data-p="6mo">6M</button>
-          <button data-p="1y" class="on">1A</button><button data-p="2y">2A</button><button data-p="5y">5A</button>
-          <button data-p="10y">10A</button><button data-p="max">Max</button></div>
+  <section class="panneau-pf" id="poste"></section>
+
+  <section class="panneau-pf fiche" id="panneau-graphique">
+    <div class="fi-tete">
+      <span id="fi-logo"></span><h2 id="fi-nom"></h2><span class="fi-code" id="fi-code"></span>
+      <span class="fi-cours" id="fi-cours"></span><span id="fi-var"></span>
+      <span class="fi-mer" id="fi-mer"></span><span class="fi-msg" id="fi-msg" role="status" aria-live="polite"></span>
+      <div class="fi-actions" id="fi-actions">
+        <button data-f="ajout-suivi">Suivre</button><button data-f="ajout-pf">Ajouter au portefeuille</button><button data-f="ouvrir-journal">Journal</button>
+        <div class="menu a-droite"><button class="menu-t" aria-haspopup="true" aria-expanded="false">Exporter</button><div class="menu-l">
+          <button data-f="vers-analyse">Analyse complète, PDF de 8 pages</button><button data-f="vers-risque">Fiche risque, PDF de 8 pages</button>
+          <button data-f="export-note" data-rapport>Note d'une page, PDF</button><button data-f="export-pdf" data-rapport>Rapport entier, PDF</button>
+          <button data-f="export-xlsx" data-rapport>Chiffres, Excel</button><button data-f="actualiser">Recalculer avec les derniers cours</button>
+        </div></div>
       </div>
-      <div class="gp-outils">
-        <div class="segment" id="gp-type"><button data-t="bougies" class="on">Bougies</button><button data-t="ligne">Ligne</button><button data-t="zone">Zone</button></div>
-        <div class="presets" id="gp-indic">
-          <button data-i="mm20">MM 20</button><button data-i="mm50" class="on">MM 50</button><button data-i="mm200" class="on">MM 200</button>
-          <button data-i="bollinger">Bollinger</button><button data-i="rsi">RSI</button><button data-i="volume" class="on">Volumes</button></div>
-        <label class="gp-comp">Comparer avec <input id="gp-comparer" placeholder="ticker, ex. KER.PA" size="12"></label>
-        <span class="note-a" id="gp-comp-liste"></span>
+    </div>
+    <div class="fi-bande" id="fi-bande"></div>
+    <div class="fi-tablier"><div class="fi-bilan" id="fi-bilan"></div><div class="fi-tuiles" id="fi-tuiles"></div></div>
+    <div class="fi-corps">
+      <div class="fi-principal">
+        <div class="fi-graphique" id="fi-graphique">
+          <div class="fi-outils">
+            <b id="fi-titre"></b>
+            <div class="segment" id="fi-periodes"><button data-p="1mo">1 m</button><button data-p="3mo">3 m</button><button data-p="6mo">6 m</button><button data-p="1y" class="on">1 an</button><button data-p="2y">2 ans</button><button data-p="5y">5 ans</button><button data-p="10y">10 ans</button><button data-p="max">Max</button></div>
+            <select id="fi-type" aria-label="Type de tracé"><option value="bougies">Bougies</option><option value="ligne">Ligne</option><option value="zone">Zone</option></select>
+            <div class="menu" id="fi-indic"><button class="menu-t" aria-haspopup="true" aria-expanded="false">Indicateurs</button><div class="menu-l">
+              <label><input type="checkbox" value="volume" checked>Volumes</label><label><input type="checkbox" value="mm20">Moyenne mobile 20</label>
+              <label><input type="checkbox" value="mm50" checked>Moyenne mobile 50</label><label><input type="checkbox" value="mm200" checked>Moyenne mobile 200</label>
+              <label><input type="checkbox" value="bollinger">Bandes de Bollinger</label><label><input type="checkbox" value="rsi">RSI</label>
+              <label><input type="checkbox" value="macd">MACD</label><label><input type="checkbox" value="dividendes">Dividendes versés</label></div></div>
+            <input id="fi-comparer" placeholder="Comparer avec…" aria-label="Comparer avec une autre valeur" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="fi-legende" id="fi-legende"></div>
+          <div class="fi-zone" id="fi-zone"></div>
+          <div class="fi-html" id="fi-html" hidden></div>
+          <p class="fi-lecture" id="fi-lecture"></p>
+        </div>
+        <div class="fi-section" id="fi-section" hidden></div>
+        <div class="fi-attente" id="fi-attente" hidden><b id="fi-attente-t"></b><div class="progres"><div id="fi-progres"></div></div><p class="note-a" id="fi-etape"></p></div>
+        <iframe id="fi-rapport" title="Rapport de l'action" hidden></iframe>
       </div>
-      <div class="gp-zone"><canvas id="gp-canvas"></canvas><div class="gp-info" id="gp-info"></div></div>
-      <p class="note-a">Molette ou pincement : zoomer · glisser : se déplacer dans le temps · double-clic : tout afficher.
-        Bougie verte : le cours a monté dans la séance (clôture au-dessus de l'ouverture) ; rouge : il a baissé ; les traits fins
-        montrent le plus haut et le plus bas.</p>
+      <aside class="fi-cote" id="fi-cote" aria-label="Contenu de l'analyse"></aside>
+      <aside class="fi-veille" id="fi-veille" aria-label="Veille"></aside>
     </div>
   </section>
 
@@ -691,10 +750,56 @@ button:active:not(:disabled), .chip:active, .indice:active { transform: scale(0.
     <div class="carte">
       <h2>Devises, matières premières et cryptomonnaies</h2>
       <p class="aide">Les autres grands marchés qui influencent les actions : le change (pour les entreprises qui exportent),
-        l'énergie et les métaux (coûts de production, inflation), et les cryptomonnaies. Clique sur une carte pour son graphique.</p>
+        l'énergie et les métaux (coûts de production, inflation), et les cryptomonnaies. Clique sur une ligne pour son graphique.</p>
       <div id="marches-contenu"><p class="note-a">Chargement…</p></div>
       <p class="note-a">Les cryptomonnaies sont extrêmement volatiles (souvent plus de 50 % par an) et ne reposent sur aucun
         bénéfice ni revenu : leur prix dépend uniquement de l'offre et de la demande.</p>
+    </div>
+  </section>
+
+  <section class="panneau-pf" id="panneau-documents">
+    <div class="carte">
+      <h2>Documents</h2>
+      <p class="aide">Un rapport PDF complet, à relire, à imprimer ou à remettre. Les textes, les titres et les graphiques s'adaptent aux
+        chiffres de l'entreprise ou du portefeuille.</p>
+      <div class="doc-genres" id="doc-genre" role="radiogroup" aria-label="Type de document">
+        <button role="radio" data-v="analyse"><b>Analyse complète</b><span>Une action en 8 pages : synthèse, activité, solidité, valorisation, puis quatre pages sur le risque.</span></button>
+        <button role="radio" data-v="risque"><b>Fiche risque détaillée</b><span>8 pages de risque : pertes possibles, volatilité, contrôle des modèles, crises, stress tests, sources du risque, méthode.</span></button>
+      </div>
+      <div class="doc-ligne" id="doc-source-ligne"><span>Sur quoi ?</span><div class="segment" id="doc-source">
+        <button data-v="action">Une action</button><button data-v="portefeuille">Mon portefeuille</button><button data-v="exemple">Fonds d'exemple</button></div></div>
+      <div class="doc-ligne" id="doc-action-ligne"><span>Action</span><b id="doc-action"></b></div>
+      <div class="doc-ligne"><span>Apparence</span><div class="segment" id="doc-theme"><button data-v="sombre">Sombre</button><button data-v="clair">Claire, pour imprimer</button></div></div>
+      <div class="rq-choix"><button class="bouton" id="doc-creer">Créer le document</button><button class="bouton secondaire" id="doc-enregistrer" hidden>Enregistrer le PDF</button>
+        <span class="note-a" id="doc-etat" role="status" aria-live="polite"></span></div>
+      <iframe id="doc-apercu" title="Aperçu du document" hidden></iframe>
+    </div>
+  </section>
+
+  <section class="panneau-pf" id="panneau-risque">
+    <div class="carte">
+      <h2>Risque</h2>
+      <div class="onglets" id="rq-onglets" role="tablist">
+        <button data-o="mesure" class="on" role="tab" aria-selected="true">Risque du portefeuille</button>
+        <button data-o="vigie" role="tab" aria-selected="false">Alertes de marché</button>
+      </div>
+      <div id="rq-mesure">
+        <p class="aide">Combien ce portefeuille peut-il perdre, et peut-on croire le modèle qui le dit ? L'app rejoue chaque
+          journée du passé avec six modèles de <b>VaR</b> (la perte qui ne devrait être dépassée qu'un jour sur cent), puis
+          compte les jours où ils se sont trompés, crise par crise.</p>
+        <div class="rq-choix">
+          <button class="bouton" data-source="portefeuille">Mesurer mon portefeuille</button>
+          <button class="bouton secondaire" data-source="exemple">Essayer avec un fonds d'exemple</button>
+          <span class="note-a" id="rq-etat" role="status" aria-live="polite"></span>
+        </div>
+        <div id="rq-contenu"></div>
+      </div>
+      <div id="rq-vigie" hidden>
+        <p class="aide">Une baisse de 2 % est banale pour une action technologique, exceptionnelle pour l'euro/dollar. Chaque
+          variation est donc comparée à la volatilité normale de l'actif, mesurée la veille, en <b>sigmas</b> (σ). La page
+          montre ce qui a bougé en même temps, pas ce qui a causé quoi.</p>
+        <div id="vg-contenu"></div>
+      </div>
     </div>
   </section>
 
@@ -766,6 +871,10 @@ button:active:not(:disabled), .chip:active, .indice:active { transform: scale(0.
   <iframe id="rapport" title="Rapport d'analyse"></iframe>
 </main>
 
+<script src="tiers/lightweight-charts.js"></script>
+<script src="tiers/d3-array.js"></script>
+<script src="tiers/d3-geo.js"></script>
+<script src="tiers/topojson-client.js"></script>
 <script>
 // ---------------------------------------------------------------------------
 // Données et état
@@ -826,6 +935,8 @@ function surligner(texte, q) {
   return echapper(texte.slice(0, i)) + "<mark>" + echapper(texte.slice(i, i + q.length)) + "</mark>" +
          echapper(texte.slice(i + q.length));
 }
+// Logo d'un actif : ses initiales dessous, l'image par-dessus si elle existe
+const logoActif = (t, nom) => /^\^|=/.test(t || "^") ? `<span class="logo vide"></span>` : `<span class="logo" aria-hidden="true"><i>${echapper(String(nom || t).replace(/[^A-Za-zÀ-ÿ0-9]/g, "").slice(0, 1).toUpperCase())}</i><img src="/api/logo/${encodeURIComponent(t)}" alt="" loading="lazy" onerror="this.remove()"></span>`;
 const classeBadge = (a) => a.yahoo ? "yahoo" : a._us ? "us" : (a.place.includes("Growth") ? "growth" : "eu");
 const libelle = (a) => a.nom && a.nom !== a.ticker ? `${a.nom} (${a.ticker})` : a.ticker;
 
@@ -836,7 +947,7 @@ function creerRecherche(n) {
   let minuteurYahoo = null, requeteYahoo = 0;
   function ligne(a, i, q) {
     return `<div class="sugg${i === actif ? " actif" : ""}" data-i="${i}" role="option">
-          <span class="tk">${surligner(a.ticker, q)}</span>
+          ${logoActif(a.ticker, a.nom)}<span class="tk">${surligner(a.ticker, q)}</span>
           <span class="nom">${surligner(a.nom, q)}${a.secteur ? `<small>${echapper(a.secteur)}</small>` : ""}${a.type === "ETF" ? "<small>ETF</small>" : ""}</span>
           <span class="badge ${classeBadge(a)}">${echapper(a.place)}</span>
         </div>`;
@@ -850,7 +961,7 @@ function creerRecherche(n) {
     if (enCours) h += `<div class="vide">Recherche sur Yahoo Finance…</div>`;
     else if (!resultats.length) h += `<div class="vide">Aucune action trouvée pour « ${echapper(q)} »</div>`;
     boite.innerHTML = h;
-    boite.classList.add("ouvert");
+    boite.classList.toggle("ouvert", !!(q || resultats.length));
   }
   function afficher() {
     const q = champ.value.trim();
@@ -904,6 +1015,7 @@ function creerRecherche(n) {
 const R = { 1: creerRecherche(1), 2: creerRecherche(2) };
 
 function choisi(n, a) {
+  if (n === 3) { if (mode !== "simple") document.querySelector('#mode button[data-m="simple"]').click(); return lancerAnalyse(a, false); }      // recherche de l'accueil
   if (mode === "simple") return lancerAnalyse(a, false);
   if (mode === "portefeuille") { ajouterAuPf(a); R[1].champ.value = ""; return; }
   if (mode === "suivi") { ajouterAuSuivi(a); R[1].champ.value = ""; return; }
@@ -912,8 +1024,10 @@ function choisi(n, a) {
   if (mode === "fictifs") { choisirActionOrdre(a); R[1].champ.value = ""; return; }
   if (mode === "graphique") { ouvrirGraphique(a.ticker, a.nom); R[1].champ.value = ""; return; }
   if (mode === "options") { chargerOptions(a.ticker, a.nom); R[1].champ.value = ""; return; }
+  if (mode === "documents") { choisirActionDoc(a); R[1].champ.value = ""; return; }
+  if (PANNEAUX[mode] === "poste") { choisirPoste(a); R[1].champ.value = ""; return; }
   if (mode === "dcf") { ouvrirDCF(a.ticker, a.nom); R[1].champ.value = ""; return; }
-  if (mode === "secteurs" || mode === "etf") { document.querySelector('#mode button[data-m="simple"]').click(); return lancerAnalyse(a, false); }
+  if (mode === "secteurs" || mode === "etf" || mode === "risque") { document.querySelector('#mode button[data-m="simple"]').click(); return lancerAnalyse(a, false); }
   if (mode === "carte" || mode === "marches") { document.querySelector('#mode button[data-m="simple"]').click(); return lancerAnalyse(a, false); }
   majBouton();
   if (n === 1 && !choix[2]) R[2].champ.focus();
@@ -923,8 +1037,8 @@ function majBouton() { $("lancer-comp").disabled = !(choix[1] && choix[2]); }
 $("lancer-comp").addEventListener("click", () => lancerComparaison(false));
 
 $("mode").addEventListener("click", (e) => {
-  const b = e.target.closest("button"); if (!b) return;
-  mode = b.dataset.m;
+  const b = e.target.closest("button[data-m]"); if (!b) return;
+  mode = b.dataset.m; document.body.dataset.mode = mode;
   $("mode").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
   document.body.classList.toggle("mode-comparer", mode === "comparer");
   $("champ1").placeholder = mode === "comparer" ? "Première action" :
@@ -934,6 +1048,7 @@ $("mode").addEventListener("click", (e) => {
     mode === "fictifs" ? "Choisir une action à acheter ou vendre : nom ou ticker" :
     mode === "graphique" ? "Action à afficher : nom ou ticker" :
     mode === "options" ? "Action américaine : nom ou ticker (ex. Apple, Nvidia)" :
+    mode === "documents" ? "Action du document : nom ou ticker" :
     mode === "dcf" ? "Action à évaluer : nom ou ticker (LVMH, Apple, Airbus…)" :
     "Rechercher une action : nom ou ticker (LVMH, Apple, ASML…)";
   majBouton();
@@ -944,13 +1059,18 @@ $("mode").addEventListener("click", (e) => {
     if (mode === "screener") chargerFiltre();
     if (mode === "macro") chargerMacro();
     if (mode === "fictifs") chargerFictifs();
+    if (mode === "optimal") ouvertureOptimal();
     if (window.ouvertureModePro) ouvertureModePro(mode);
+    if (mode === "risque") ongletRisque(b.dataset.onglet || "mesure");
   } else {
     Object.values(PANNEAUX).forEach(id => $(id).classList.remove("ouvert"));
-    if (nomRapport) { $("rapport").classList.add("ouvert"); $("outils").classList.add("ouvert"); }
-    else $("accueil").style.display = "";
+    const rapportVisible = mode === "comparer" && nomRapport && courant && courant.type === "comparer";
+    $("rapport").classList.toggle("ouvert", !!rapportVisible); $("outils").classList.toggle("ouvert", !!rapportVisible);
+    // Clic de l'utilisateur sur « Analyser une action » : on rouvre la dernière action regardée
+    if (mode === "simple" && e.isTrusted) return reprendreFiche();
+    $("accueil").style.display = rapportVisible ? "none" : "";
   }
-  (mode === "comparer" && choix[1] ? R[2] : R[1]).champ.focus();
+  if (e.isTrusted && mode === "comparer") (choix[1] ? R[2] : R[1]).champ.focus();
 });
 
 $("filtre").addEventListener("click", (e) => {
@@ -994,8 +1114,7 @@ afficherRecents();
 function lancerAnalyse(a, forcer) {
   courant = { type: "simple", a };
   ajouterRecent({ ticker: a.ticker, nom: a.nom, place: a.place });
-  suivre("/api/analyse", { ticker: a.ticker, periode: $("periode").value, forcer },
-         a.nom || a.ticker, `${a.ticker}${a.place ? " · " + a.place : ""}`, 8);
+  ouvrirFiche(a, forcer);          // la page de l'action (fiche.js) : graphiques, puis rapport calculé en arrière-plan
 }
 
 function lancerComparaison(forcer) {
@@ -1045,6 +1164,7 @@ async function suivre(url, corps, titre, sous, etapesPrevues) {
 function afficherRapport(s, titre) {
   $("chargement").classList.remove("ouvert");
   nomRapport = s.nom;
+  for (const b of ["vers-analyse", "vers-risque"]) $(b).hidden = !(courant && courant.type === "simple");
   $("export-note").hidden = !(courant && courant.type === "simple");   // la note n'existe que pour une action
   if (window.majRappelJournal) majRappelJournal();
   $("rapport").src = s.rapport;   // le thème est appliqué au chargement (voir appliquerThemeRapport)
@@ -1125,7 +1245,7 @@ function ajouterAuPf(a) {
   return true;
 }
 function afficherPf(surligne) {
-  $("nb-pf").textContent = portefeuille.length;
+  $("nb-pf").textContent = portefeuille.length || "";
   const total = portefeuille.reduce((s, l) => s + (+l.montant || 0), 0);
   const fr = (x, d = 0) => x.toLocaleString("fr-FR", { maximumFractionDigits: d, minimumFractionDigits: d });
   $("liste-pf").innerHTML = !portefeuille.length
@@ -1133,7 +1253,7 @@ function afficherPf(surligne) {
     : `<table class="t-pf"><thead><tr><th>Ticker</th><th>Entreprise</th><th>Place</th>
         <th>Montant investi (€)</th><th>Poids</th><th>Date d'achat</th><th>Prix payé</th><th></th></tr></thead><tbody>` +
       portefeuille.map((l, i) => `<tr class="${l.ticker === SANS_RISQUE ? "rf" : ""}"${l.ticker === surligne ? ' style="background:var(--accent-doux)"' : ""}>
-        <td class="tk">${l.ticker === SANS_RISQUE ? "—" : echapper(l.ticker)}</td><td>${echapper(l.nom)}</td><td>${echapper(l.place)}</td>
+        <td class="tk">${l.ticker === SANS_RISQUE ? "—" : echapper(l.ticker)}</td><td><span class="avec-logo">${l.ticker === SANS_RISQUE ? "" : logoActif(l.ticker, l.nom)}${echapper(l.nom)}</span></td><td>${echapper(l.place)}</td>
         <td><input type="number" min="0" step="100" value="${+l.montant || 0}" data-i="${i}"></td>
         <td>${total ? fr((+l.montant || 0) / total * 100, 1) + " %" : "—"}</td>
         <td><input type="date" data-i="${i}" data-champ="date_achat" value="${echapper(l.date_achat || "")}" max="${new Date().toISOString().slice(0, 10)}"></td>
@@ -1167,10 +1287,11 @@ $("vider-pf").addEventListener("click", () => {
   if (!portefeuille.length || !confirm("Retirer toutes les actions du portefeuille ?")) return;
   portefeuille = []; sauverPf(); afficherPf();
 });
-const PANNEAUX = { portefeuille: "panneau-pf", suivi: "panneau-suivi", simulateur: "panneau-sim", screener: "panneau-screener",
+const PANNEAUX = { portefeuille: "panneau-pf", optimal: "panneau-optimal", suivi: "panneau-suivi", simulateur: "panneau-sim", screener: "panneau-screener",
                    macro: "panneau-macro", fictifs: "panneau-fictifs", graphique: "panneau-graphique",
                    carte: "panneau-carte", marches: "panneau-marches", options: "panneau-options", dcf: "panneau-dcf",
-                   secteurs: "panneau-secteurs", etf: "panneau-etf" };
+                   secteurs: "panneau-secteurs", etf: "panneau-etf", risque: "panneau-risque", documents: "panneau-documents",
+                   publications: "poste", speculateurs: "poste", saisons: "poste", tendances: "poste" };
 function ouvrirPanneau(id = "panneau-pf") {
   document.body.classList.remove("vue-pf");
   document.body.classList.add("compact");
@@ -1178,7 +1299,7 @@ function ouvrirPanneau(id = "panneau-pf") {
   $("chargement").classList.remove("ouvert");
   $("rapport").classList.remove("ouvert");
   $("outils").classList.remove("ouvert");
-  Object.values(PANNEAUX).forEach(p => $(p).classList.toggle("ouvert", p === id));
+  Object.values(PANNEAUX).forEach(p => $(p).classList.toggle("ouvert", p === id));      // les quatre postes partagent un même panneau
   if (id === "panneau-pf") afficherPf();
 }
 function lancerPortefeuille() {
@@ -1207,7 +1328,7 @@ $("ajout-pf").addEventListener("click", () => {
 // Accueil : tableau de bord des marchés
 // ---------------------------------------------------------------------------
 const fr = (x, d = 2) => (x == null || isNaN(x)) ? "—" :
-  x.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d });
+  (+x.toFixed(d) || 0).toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const pctTxt = (x, d = 1) => (x == null || isNaN(x)) ? "—" : (x >= 0 ? "+" : "−") + fr(Math.abs(x) * 100, d) + " %";
 const sens = (x) => x == null ? "" : (x >= 0 ? "hausse" : "baisse");
 
@@ -1226,34 +1347,22 @@ async function chargerIndices() {
     const r = await fetch("/api/marche/indices"); const d = await r.json();
     if (!Array.isArray(d)) throw 0;
     indicesDonnees = d;
+    $("th-annee").textContent = new Date().getFullYear();
     $("indices").innerHTML = d.map(i => `
-      <div class="indice${i.code === indiceChoisi ? " actif" : ""}" data-c="${echapper(i.code)}" title="${echapper(i.aide)}">
-        <div class="n">${echapper(i.nom)} <span class="z">${echapper(i.zone)}</span></div>
-        <div class="val">${fr(i.dernier, i.code === "EURUSD=X" ? 4 : 2)}${i.unite === "%" ? " %" : ""}</div>
-        <div class="var ${sens(i.var_jour)}">${pctTxt(i.var_jour, 2)} <span class="z">· ${pctTxt(i.var_annee, 1)} en ${new Date().getFullYear()}</span></div>
-        ${mini(i.mini)}
-      </div>`).join("");
+      <tr class="indice${i.code === indiceChoisi ? " actif" : ""}" data-c="${echapper(i.code)}" tabindex="0" title="${echapper(i.aide)}">
+        <td>${echapper(i.nom)}</td><td>${fr(i.dernier, i.code === "EURUSD=X" ? 4 : 2)}${i.unite === "%" ? " %" : ""}</td>
+        <td class="${sens(i.var_jour)}">${pctTxt(i.var_jour, 2)}</td><td class="${sens(i.var_annee)}">${pctTxt(i.var_annee, 1)}</td></tr>`).join("");
     $("maj-indices").textContent = d.length ? `cours du ${d[0].date}` : "";
-    // Bandeau défilant : la liste est doublée pour boucler sans saut
-    const items = d.map(i => `<span class="item" data-c="${echapper(i.code)}"><b>${echapper(i.nom)}</b>
-      <span>${fr(i.dernier, i.code === "EURUSD=X" ? 4 : 2)}</span><span class="${sens(i.var_jour)}">${pctTxt(i.var_jour, 2)}</span></span>`).join("");
-    $("defile").innerHTML = items + items;
     grandGraphe();
-  } catch { $("indices").innerHTML = `<p class="note-a">Données de marché indisponibles (connexion internet ?).</p>`; }
+  } catch { $("indices").innerHTML = `<tr><td colspan="4">Données de marché indisponibles (connexion internet ?).</td></tr>`; }
 }
-$("defile").addEventListener("click", (e) => {
-  const it = e.target.closest(".item"); if (!it) return;
-  indiceChoisi = it.dataset.c;
-  $("indices").querySelectorAll(".indice").forEach(x => x.classList.toggle("actif", x.dataset.c === indiceChoisi));
-  grandGraphe();
-  document.querySelector(".grand-graphe").scrollIntoView({ behavior: "smooth", block: "center" });
-});
 $("indices").addEventListener("click", (e) => {
   const c = e.target.closest(".indice"); if (!c) return;
   indiceChoisi = c.dataset.c;
   $("indices").querySelectorAll(".indice").forEach(x => x.classList.toggle("actif", x === c));
   grandGraphe();
 });
+$("indices").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.click(); });
 $("gg-periodes").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   periodeGG = b.dataset.p;
@@ -1268,53 +1377,34 @@ async function grandGraphe() {
   $("gg-aide").textContent = info.aide || "";
   try {
     const d = await (await fetch(`/api/marche/indice/${encodeURIComponent(indiceChoisi)}?periode=${periodeGG}`)).json();
+    if (d.erreur) throw new Error(d.erreur);
     ggPoints = d.points || [];
     const libP = { "1m": "Sur 1 mois", "6m": "Sur 6 mois", "1y": "Sur 1 an", "5y": "Sur 5 ans", "10y": "Sur 10 ans",
                    "max": `Depuis ${info.depuis || "le début"}` }[periodeGG];
-    $("gg-chiffres").innerHTML = `${libP} : <b class="${sens(d.variation)}">${pctTxt(d.variation)}</b> · plus haut ${fr(d.maxi)} · plus bas ${fr(d.mini_v)} · ${echapper(d.unite || "")}`;
+    $("gg-chiffres").innerHTML = `${libP} : <b class="${sens(d.variation)}">${pctTxt(d.variation)}</b>, plus haut ${fr(d.maxi)}, plus bas ${fr(d.mini_v)}`;
     dessinerGG();
-  } catch { $("svg-gg").innerHTML = ""; }
+  } catch { ggPoints = []; dessinerGG(); $("gg-chiffres").textContent = "Cours indisponibles pour l'instant. Nouvel essai dans une minute."; clearTimeout(grandGraphe.essai); grandGraphe.essai = setTimeout(grandGraphe, 60000); }
 }
 
-function dessinerGG(survol) {
-  const svg = $("svg-gg"), W = 1000, H = 300, g = 56, b = 26, h = 10;
-  const pts = ggPoints; if (pts.length < 2) { svg.innerHTML = ""; return; }
-  const v = pts.map(p => p[1]); let mn = Math.min(...v), mx = Math.max(...v);
-  const marge = (mx - mn) * 0.06 || 1; mn -= marge; mx += marge;
-  const X = i => g + i / (pts.length - 1) * (W - g - 8), Y = y => h + (1 - (y - mn) / (mx - mn)) * (H - h - b);
-  const c = v[v.length - 1] >= v[0] ? "var(--eu)" : "var(--rouge)";
-  let out = "";
-  for (let k = 0; k <= 4; k++) {
-    const y = mn + (mx - mn) * k / 4, yy = Y(y);
-    out += `<line class="grille" x1="${g}" x2="${W - 8}" y1="${yy}" y2="${yy}"/><text x="${g - 6}" y="${yy + 4}" text-anchor="end">${fr(y, y < 10 ? 2 : 0)}</text>`;
+// Graphique de l'accueil : bibliothèque Lightweight Charts de TradingView (interface/tiers/)
+let ggGraphe = null, ggSerie = null;
+function dessinerGG() {
+  const t = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  if (!ggGraphe) {
+    ggGraphe = LightweightCharts.createChart($("gg-graphe"), { autoSize: true, handleScroll: false, handleScale: false, localization: { locale: "fr-FR" } });
+    ggSerie = ggGraphe.addSeries(LightweightCharts.LineSeries, { lineWidth: 2, priceLineVisible: false });
   }
-  for (let k = 0; k <= 5; k++) {
-    const i = Math.round(k / 5 * (pts.length - 1)), dt = new Date(pts[i][0]);
-    const lib = ["1m", "6m"].includes(periodeGG) ? dt.toLocaleDateString("fr-FR", { day: "numeric", month: "short" })
-              : dt.toLocaleDateString("fr-FR", { month: "short", year: "numeric" });
-    out += `<text x="${X(i)}" y="${H - 6}" text-anchor="${k === 0 ? "start" : k === 5 ? "end" : "middle"}">${lib}</text>`;
-  }
-  const chemin = pts.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
-  out += `<defs><linearGradient id="deg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".25"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>`;
-  out += `<path d="${chemin}L${X(pts.length - 1)},${H - b}L${X(0)},${H - b}Z" fill="url(#deg)"/>`;
-  out += `<path class="ligne" d="${chemin}" stroke="${c}"/>`;
-  if (survol != null) {
-    const p = pts[survol], x = X(survol), y = Y(p[1]);
-    const txt = `${new Date(p[0]).toLocaleDateString("fr-FR")} : ${fr(p[1])}`, lb = txt.length * 6.6 + 16;
-    const bx = Math.min(Math.max(x - lb / 2, g), W - lb - 8);
-    out += `<line class="curseur" x1="${x}" x2="${x}" y1="${h}" y2="${H - b}"/><circle cx="${x}" cy="${y}" r="4" fill="${c}"/>`;
-    out += `<g class="bulle"><rect x="${bx}" y="${h}" width="${lb}" height="22" rx="6"/><text x="${bx + 8}" y="${h + 15}">${txt}</text></g>`;
-  }
-  out += `<rect x="${g}" y="0" width="${W - g}" height="${H}" fill="transparent" id="zone-gg"/>`;
-  svg.innerHTML = out;
+  ggGraphe.applyOptions({
+    layout: { background: { color: "transparent" }, textColor: t("--doux"), fontFamily: "IBM Plex Sans, sans-serif", fontSize: 12 },
+    grid: { vertLines: { visible: false }, horzLines: { color: t("--bord") } },
+    rightPriceScale: { borderVisible: false }, timeScale: { borderColor: t("--bord"), fixLeftEdge: true, fixRightEdge: true },
+  });
+  const vus = new Map(ggPoints.filter(p => p[1] != null).map(p => [String(p[0]).slice(0, 10), p[1]]));
+  const pts = [...vus].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([time, value]) => ({ time, value }));
+  const dec = pts.length && Math.abs(pts[pts.length - 1].value) < 10 ? 4 : 2;
+  ggSerie.applyOptions({ color: t("--s1"), priceFormat: { type: "custom", minMove: 10 ** -dec, formatter: (v) => fr(v, dec) } });
+  ggSerie.setData(pts); ggGraphe.timeScale().fitContent();
 }
-$("svg-gg").addEventListener("mousemove", (e) => {
-  if (ggPoints.length < 2) return;
-  const r = $("svg-gg").getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 1000;
-  const i = Math.round(Math.min(Math.max((x - 56) / (1000 - 56 - 8), 0), 1) * (ggPoints.length - 1));
-  dessinerGG(i);
-});
-$("svg-gg").addEventListener("mouseleave", () => dessinerGG());
 
 function ligneAction(a, colonne) {
   const deja = portefeuille.some(l => l.ticker === a.ticker);
@@ -1371,8 +1461,14 @@ async function chargerActus() {
     const d = await (await fetch("/api/actualites")).json();
     $("actus").innerHTML = d.map(a => `<li><a href="${echapper(a.lien)}" target="_blank" rel="noopener">${echapper(a.titre)}</a>
       <div class="meta">${echapper(a.source)} · ${ilYa(a.date)}</div></li>`).join("") || "<li>Aucune actualité.</li>";
+    if (window.bandeauNouvelles) bandeauNouvelles(d);
   } catch { $("actus").innerHTML = "<li>Actualités indisponibles.</li>"; }
 }
+
+// L'entrée « Accueil » du menu est active tant que l'accueil est affiché
+const majMenu = () => document.body.classList.toggle("sur-accueil", $("accueil").style.display !== "none" && !document.querySelector(".panneau-pf.ouvert, .chargement.ouvert, #rapport.ouvert"));
+new MutationObserver(majMenu).observe(document.querySelector("main"), { subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+majMenu();
 
 function allerAccueil() {
   document.body.classList.remove("compact", "vue-pf");
@@ -1380,7 +1476,7 @@ function allerAccueil() {
   $("rapport").classList.remove("ouvert");
   $("outils").classList.remove("ouvert");
   Object.values(PANNEAUX).forEach(id => $(id).classList.remove("ouvert"));
-  $("accueil").style.display = "";
+  $("accueil").style.display = ""; if (window.vueAccueil) vueAccueil(false);
   if (PANNEAUX[mode]) { document.querySelector('#mode button[data-m="simple"]').click(); document.body.classList.remove("compact"); }
 }
 $("bouton-accueil").addEventListener("click", allerAccueil);
@@ -1390,7 +1486,7 @@ $("bouton-accueil").addEventListener("click", allerAccueil);
 // ---------------------------------------------------------------------------
 function courbes(svg, series, couleurs, survol, opts = {}) {
   const unite = opts.unite ?? " €", dec = opts.decimales ?? 0, depuisZero = opts.depuisZero ?? true;
-  const noms = Object.keys(series), W = 1000, H = 300, g = 64, b = 26, h = 10;
+  const noms = Object.keys(series), W = Math.max(420, svg.clientWidth || 1000), H = Math.max(160, svg.clientHeight || 300), g = 64, b = 26, h = 10;
   const base = series[noms[0]]; if (!base || base.length < 2) { svg.innerHTML = ""; return; }
   const toutes = noms.flatMap(n => series[n].map(p => p[1])).concat(opts.repere != null ? [opts.repere] : []);
   let mn = depuisZero ? Math.min(0, ...toutes) : Math.min(...toutes), mx = Math.max(...toutes);
@@ -1420,7 +1516,7 @@ function courbes(svg, series, couleurs, survol, opts = {}) {
     out += `<g class="bulle"><rect x="${bx}" y="${h}" width="${lb}" height="${lignes.length * 17 + 8}" rx="6"/>` +
       lignes.map((l, k) => `<text x="${bx + 8}" y="${h + 18 + k * 17}" ${k ? `fill="${couleurs[k - 1]}"` : ""}>${echapper(l)}</text>`).join("") + "</g>";
   }
-  svg.innerHTML = out;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = out;
   svg.onmousemove = (e) => { const r = svg.getBoundingClientRect(), xx = (e.clientX - r.left) / r.width * W;
     courbes(svg, series, couleurs, Math.round(Math.min(Math.max((xx - g) / (W - g - 8), 0), 1) * (base.length - 1)), opts); };
   svg.onmouseleave = () => courbes(svg, series, couleurs, null, opts);
@@ -1455,7 +1551,7 @@ $("sim-lancer").addEventListener("click", async () => {
     r = await rep.json();
     if (r.erreur) throw new Error(r.erreur);
   } catch (e) { zone.innerHTML = `<p class="erreur">${echapper(e.message || "La simulation a échoué.")}</p>`; return; }
-  const couleurs = ["var(--accent)", "var(--doux)", "var(--orange)", "var(--eu)"];
+  const couleurs = ["var(--s1)", "var(--doux)", "var(--s2)", "var(--s3)"];
   const gain = r.valeur_finale - r.total_verse, ans = r.nb_versements / 12;
   const lecture = [
     `En versant ${fr(+$("sim-mensuel").value, 0)} € par mois${+$("sim-initial").value ? ` (plus ${fr(+$("sim-initial").value, 0)} € au départ)` : ""} dans <b>${echapper(actifSim.nom)}</b> depuis le ${r.debut}, tu aurais versé <b>${fr(r.total_verse, 0)} €</b> en ${r.nb_versements} fois. Ils vaudraient aujourd'hui <b>${fr(r.valeur_finale, 0)} €</b> : ${gain >= 0 ? "un gain" : "une perte"} de ${fr(Math.abs(gain), 0)} €.`,
@@ -1483,14 +1579,14 @@ $("sim-lancer").addEventListener("click", async () => {
 let listeSuivi = [];
 async function chargerSuivi() {
   try { listeSuivi = await (await fetch("/api/suivi")).json(); } catch { listeSuivi = []; }
-  $("nb-suivi").textContent = listeSuivi.length;
+  $("nb-suivi").textContent = listeSuivi.length || "";
 }
 async function sauverSuivi() {
   try {
     listeSuivi = await (await fetch("/api/suivi", { method: "POST", headers: { "Content-Type": "application/json" },
                                                     body: JSON.stringify(listeSuivi) })).json();
   } catch {}
-  $("nb-suivi").textContent = listeSuivi.length;
+  $("nb-suivi").textContent = listeSuivi.length || "";
 }
 async function ajouterAuSuivi(a) {
   if (!a || !a.ticker || listeSuivi.some(l => l.ticker === a.ticker)) return false;
@@ -1505,9 +1601,8 @@ async function chargerEtatSuivi() {
     const d = await (await fetch("/api/suivi/etat")).json();
     const cours = Object.fromEntries((d.lignes || []).map(l => [l.ticker, l]));
     afficherSuivi(cours);
-    const types = { "Résultats": "📊", "Détachement du dividende": "💶", "Paiement du dividende": "💶" };
     $("agenda").innerHTML = (d.agenda || []).map(e => `<li><span class="d">${new Date(e.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}</span>
-      <span>${types[e.type] || ""} <b>${echapper(e.type)}</b> · ${echapper(e.nom)} <span class="t">(${echapper(e.ticker)} · ${e.source === "portefeuille" ? "portefeuille" : "suivi"})${e.detail ? " · " + echapper(e.detail) : ""}</span></span></li>`).join("")
+      <span><b>${echapper(e.type)}</b> · ${echapper(e.nom)} <span class="t">(${echapper(e.ticker)} · ${e.source === "portefeuille" ? "portefeuille" : "suivi"})${e.detail ? " · " + echapper(e.detail) : ""}</span></span></li>`).join("")
       || "<li>Aucune date annoncée pour tes actions.</li>";
     $("alertes").innerHTML = (d.alertes || []).map(a => `<li><span class="d">${echapper(a.heure)}</span><span>${echapper(a.texte)}</span></li>`).join("") || "<li>Aucune alerte pour l'instant.</li>";
   } catch { $("agenda").innerHTML = "<li>Agenda indisponible.</li>"; }
@@ -1653,7 +1748,7 @@ window.addEventListener("message", (e) => {
 // Économie (macro)
 // ---------------------------------------------------------------------------
 let macroDonnees = null, macroTheme = "inflation", macroPeriode = 20;
-const COULEURS_M = ["var(--accent)", "var(--orange)", "var(--eu)", "#8a63d2"];
+const COULEURS_M = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)"];
 async function chargerMacro() {
   if (!macroDonnees) {
     try {
@@ -1716,7 +1811,7 @@ async function chargerFictifs() {
   $("fx-liste").innerHTML = `<table class="t-pf"><thead><tr><th>Portefeuille</th><th>Départ</th><th>Capital</th><th>Valeur</th>
       <th>Performance</th><th title="Performance du portefeuille moins celle du CAC 40 sur la même période">vs CAC 40</th><th>Lignes</th></tr></thead><tbody>` +
     l.map((p, i) => `<tr class="cliquable" data-id="${p.id}"${p.id === fxCourant ? ' style="background:var(--accent-doux)"' : ""}>
-      <td><b>${i === 0 && l.length > 1 ? "🏆 " : ""}${echapper(p.nom)}</b></td><td>${new Date(p.date_creation).toLocaleDateString("fr-FR")}</td>
+      <td><b>${echapper(p.nom)}</b></td><td>${new Date(p.date_creation).toLocaleDateString("fr-FR")}</td>
       <td>${euros(p.capital)}</td><td>${p.erreur ? "—" : euros(p.valeur)}</td>
       <td class="${sens(p.performance)}">${p.erreur ? echapper(p.erreur) : pctTxt(p.performance)}</td>
       <td class="${sens(p.vs_cac)}">${p.vs_cac == null ? "—" : pctTxt(p.vs_cac)}</td><td>${p.nb_positions ?? "—"}</td></tr>`).join("") + "</tbody></table>";
@@ -1776,7 +1871,7 @@ async function chargerDetailFictif() {
         <td><button class="lien" data-vendre="${echapper(x.ticker)}" data-n="${echapper(x.nom)}" data-q="${x.quantite}">Tout vendre</button></td></tr>`).join("") + "</tbody></table>"
       : `<p class="note-a">Aucune action pour l'instant : choisis-en une avec la barre de recherche, puis « Valider l'ordre ».</p>`}
     <h3>Évolution</h3>
-    <div class="legende">${Object.keys(p.series).map((n, j) => `<span style="--c:${["var(--accent)", "var(--doux)", "var(--orange)"][j]}">${echapper(n)}</span>`).join("")}</div>
+    <div class="legende">${Object.keys(p.series).map((n, j) => `<span style="--c:${["var(--s1)", "var(--doux)", "var(--s2)"][j]}">${echapper(n)}</span>`).join("")}</div>
     <svg class="svg-courbes" id="fx-svg" viewBox="0 0 1000 300" preserveAspectRatio="none"></svg>
     <p class="note-a">Indices ramenés au même capital de départ. Performance ${p.performance_annualisee != null ? `annualisée : ${pctTxt(p.performance_annualisee)} · ` : ""}
       perte maximale : ${pctTxt(p.perte_max)} · frais payés : ${euros(p.frais, 2)}.</p>
@@ -1786,7 +1881,7 @@ async function chargerDetailFictif() {
         <span class="t">= ${euros(t.montant_eur, 2)} + ${euros(t.frais_eur, 2)} de frais</span></span></li>`).join("") || "<li>Aucun ordre.</li>"}</ul></div>
       <div><h3>Dividendes encaissés</h3><ul class="agenda">${p.dividendes_detail.map(d => `<li><span class="d">${d.date}</span><span>${echapper(d.ticker)} : ${euros(d.montant_eur, 2)}</span></li>`).join("") || "<li>Aucun pour l'instant.</li>"}</ul></div>
     </div>`;
-  if (Object.values(p.series)[0]?.length > 1) courbes($("fx-svg"), p.series, ["var(--accent)", "var(--doux)", "var(--orange)"]);
+  if (Object.values(p.series)[0]?.length > 1) courbes($("fx-svg"), p.series, ["var(--s1)", "var(--doux)", "var(--s2)"]);
   else $("fx-svg").outerHTML = `<p class="note-a">Le graphique apparaîtra après la première séance de Bourse.</p>`;
   brancherOrdre();
 }
@@ -1846,10 +1941,32 @@ chargerSuivi(); chargerPresets();
 chargerPf().then(() => { chargerPhares(); chargerPalmares(); });
 chargerIndices(); chargerActus();
 setInterval(() => { if ($("accueil").style.display !== "none") { chargerIndices(); chargerActus(); } }, 5 * 60 * 1000);
-R[1].champ.focus();
+
 </script>
 <script src="pro.js"></script>
 <script src="dcf.js"></script>
 <script src="outils2.js"></script>
+<script src="risque.js"></script>
+<script src="documents.js"></script>
+<script src="fiche.js"></script>
+<script src="identite.js"></script>
+<script src="globe.js"></script>
+<script src="ville.js"></script>
+<script src="routes.js"></script>
+<script src="flux.js"></script>
+<script src="postes.js"></script>
+<script src="carte.js"></script>
+<script src="dossier.js"></script>
+<script src="halo.js"></script>
+<script src="moteur3d.js"></script>
+<script src="accueil.js"></script>
+<script src="scenes.js"></script>
+<script src="pieces.js"></script>
+<script src="mer.js"></script>
+<script src="palettes.js"></script>
+<script src="taureau.js"></script>
+<script src="optimal.js"></script>
+<script src="telephone.js"></script>
+<script src="musique.js"></script>
 </body>
 </html>

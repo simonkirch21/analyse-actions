@@ -154,9 +154,9 @@ def graphique(f: dict, ticker: str, fichier: str) -> None:
     c = f["charges"]
     fig, ax = plt.subplots(figsize=(10, 3.6))
     y = np.arange(len(c))[::-1]
-    couleurs = ["#D4AF6A" if x["significatif"] else "#4A5470" for x in c]
-    ax.barh(y, [x["beta"] for x in c], xerr=[x["ic"] for x in c], color=couleurs, ecolor="#8D94A5", capsize=3, height=0.55)
-    ax.axvline(0, color="#8D94A5", lw=0.8)
+    couleurs = ["#C98438" if x["significatif"] else "#5A626A" for x in c]
+    ax.barh(y, [x["beta"] for x in c], xerr=[x["ic"] for x in c], color=couleurs, ecolor="#9DB2B8", capsize=3, height=0.55)
+    ax.axvline(0, color="#9DB2B8", lw=0.8)
     ax.set_yticks(y)
     ax.set_yticklabels([x["nom"] for x in c], fontsize=9.5)
     ax.set_title(f"{ticker} : exposition aux facteurs (en or : significatif, |t| > 2 ; trait : intervalle à 95 %)", loc="left", fontsize=10.5)

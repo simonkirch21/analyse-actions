@@ -24,9 +24,9 @@ window.majRappelJournal = async function () {
   await lireJournal();
   const j = journal[a.ticker];
   // (vérifié après le chargement : l'utilisateur a pu quitter le rapport entre-temps)
-  if (!j || !$("outils").classList.contains("ouvert")) { z.hidden = true; return; }
+  if (!j || !($("outils").classList.contains("ouvert") || $("panneau-graphique").classList.contains("ouvert"))) { z.hidden = true; return; }
   const prix = [j.achat != null ? `achat visé ${fr(j.achat, 2)}` : "", j.vente != null ? `vente visée ${fr(j.vente, 2)}` : ""].filter(Boolean).join(" · ");
-  z.innerHTML = `<b>📝 Ta note du ${new Date(j.maj).toLocaleDateString("fr-FR")}</b> — « ${echapper((j.these || "").slice(0, 220))}${(j.these || "").length > 220 ? "…" : ""} »
+  z.innerHTML = `<b>Ta note du ${new Date(j.maj).toLocaleDateString("fr-FR")}</b> — « ${echapper((j.these || "").slice(0, 220))}${(j.these || "").length > 220 ? "…" : ""} »
     ${prix ? `<span class="note-a"> · ${prix}</span>` : ""} <button class="lien" id="rappel-ouvrir">Relire et mettre à jour</button>`;
   z.hidden = false;
   $("rappel-ouvrir").addEventListener("click", ouvrirJournal);
@@ -166,7 +166,7 @@ async function chargerETF() {
   if (n !== requeteETF) return;                  // une demande plus récente est en cours
   if (r.erreur) { $("etf-contenu").innerHTML = `<p class="note-a">${echapper(r.erreur)}</p>`; return; }
   const etfs = b ? [r.a, r.b] : [r];
-  const couleurs = ["var(--or)", "#6EA8FF"];
+  const couleurs = ["var(--or)", "var(--s2)"];
   const fiche = (x, i) => `<div class="etf-fiche" style="--c:${couleurs[i]}">
       <h3>${echapper(x.ticker)} <span class="note-a">${echapper(x.devise)}</span></h3><p class="etf-nom">${echapper(x.nom)}</p>
       <table class="t-pont"><tr><th>Frais annuels (TER)</th><td>${x.ter != null ? pcA(x.ter, 2) : "non communiqué"}</td></tr>
@@ -220,6 +220,6 @@ lireJournal();
 
 // Le rappel du journal n'est visible qu'avec un rapport d'action affiché
 new MutationObserver(() => {
-  if (!$("outils").classList.contains("ouvert")) $("rappel-journal").hidden = true;
-  else majRappelJournal();
+  if ($("outils").classList.contains("ouvert")) majRappelJournal();
+  else if (!$("panneau-graphique").classList.contains("ouvert")) $("rappel-journal").hidden = true;
 }).observe($("outils"), { attributes: true, attributeFilter: ["class"] });

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vigie">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#060B0E">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="icon" href="icone.png">
+<title>Vigie</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="vue" tabindex="-1"></main>
+<nav id="onglets" hidden aria-label="Sections">
+  <button data-o="globe">Globe</button><button data-o="placements">Placements</button><button data-o="marches">Marchés</button><button data-o="actus">Actus</button><button data-o="chercher">Chercher</button>
+</nav>
+<script src="outils/d3-array.js"></script><script src="outils/d3-geo.js"></script><script src="outils/topojson-client.js"></script><script src="outils/routes.js"></script>
+<script src="globe.js"></script><script src="marches.js"></script><script src="app.js"></script>
+</body>
+</html>

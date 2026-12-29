@@ -387,7 +387,7 @@ def these(n, a, d) -> list:
     if n["valeur_centrale"]:
         txt = (f"Au cours de {nb(n['cours'], 2)} {n['devise']}, nos méthodes fondamentales situent la valeur de {html.escape(nom_court(n))} "
                f"autour de <b>{nb(n['valeur_centrale'], 2)} {n['devise']}</b> ({pc(n['potentiel'], signe=True)}) ; "
-               f"{n['methodes_dessus']} méthode(s) sur {n['methodes_fond']} placent la valeur au-dessus du cours.")
+               f"{n['methodes_dessus'] or 'aucune'} méthode{'s' if n['methodes_dessus'] > 1 else ''} sur {n['methodes_fond']} {'placent' if n['methodes_dessus'] > 1 else 'ne place' if not n['methodes_dessus'] else 'place'} la valeur au-dessus du cours.")
         if "per" in ch and ch["per"]["rang"]:
             r = ch["per"]["rang"]
             txt += (f" L'action se paie {nb(ch['per']['valeur'])} fois ses bénéfices, contre {nb(r['mediane'])} pour la médiane "
@@ -435,21 +435,21 @@ def graphique_football(n: dict, fichier=None):
     if not f:
         return
     fig, ax = plt.subplots(figsize=(10, 0.62 * len(f) + 1.5))
-    couleurs = {"fondamentale": "#D4AF6A", "marche": "#6EA8FF"}
+    couleurs = {"fondamentale": "#C98438", "marche": "#5B9BE0"}
     for i, x in enumerate(reversed(f)):
         c = couleurs[x["famille"]]
         ax.barh(i, x["haut"] - x["bas"], left=x["bas"], height=0.52, color=c, edgecolor="none", zorder=2)
         if x["centre"] and x["famille"] == "fondamentale" or x["methode"].startswith("Objectifs"):
-            ax.plot([x["centre"]] * 2, [i - 0.26, i + 0.26], color="#0A0F1C", lw=2, zorder=3)
-        ax.text(x["bas"], i, f"{nb(x['bas'], 0)}  ", va="center", ha="right", fontsize=9, color="#C9CDD6")
-        ax.text(x["haut"], i, f"  {nb(x['haut'], 0)}", va="center", ha="left", fontsize=9, color="#C9CDD6")
+            ax.plot([x["centre"]] * 2, [i - 0.26, i + 0.26], color="#060B0E", lw=2, zorder=3)
+        ax.text(x["bas"], i, f"{nb(x['bas'], 0)}  ", va="center", ha="right", fontsize=9, color="#C6D3D3")
+        ax.text(x["haut"], i, f"  {nb(x['haut'], 0)}", va="center", ha="left", fontsize=9, color="#C6D3D3")
     ax.set_yticks(range(len(f)))
     ax.set_yticklabels([x["methode"] for x in reversed(f)], fontsize=10)
-    ax.axvline(n["cours"], color="#FF6B5A", lw=1.6, ls="--", zorder=4)
-    ax.text(n["cours"], len(f) - 0.35, f" Cours {nb(n['cours'], 2)}", color="#FF6B5A", fontsize=9.5, va="bottom")
+    ax.axvline(n["cours"], color="#EE6A5F", lw=1.6, ls="--", zorder=4)
+    ax.text(n["cours"], len(f) - 0.35, f" Cours {nb(n['cours'], 2)}", color="#EE6A5F", fontsize=9.5, va="bottom")
     if n["valeur_centrale"]:
-        ax.axvline(n["valeur_centrale"], color="#3BC48F", lw=1.4, zorder=4)
-        ax.text(n["valeur_centrale"], -0.75, f" Valeur centrale {nb(n['valeur_centrale'], 2)}", color="#3BC48F", fontsize=9.5, va="top")
+        ax.axvline(n["valeur_centrale"], color="#46B881", lw=1.4, zorder=4)
+        ax.text(n["valeur_centrale"], -0.75, f" Valeur centrale {nb(n['valeur_centrale'], 2)}", color="#46B881", fontsize=9.5, va="top")
     lo = min(x["bas"] for x in f + [{"bas": n["cours"]}])
     hi = max(x["haut"] for x in f + [{"haut": n["cours"]}])
     marge = (hi - lo) * 0.14
@@ -536,13 +536,13 @@ def section_html(a: dict) -> str:
 
     # Football field
     h += "<h3>Fourchettes de valeur par méthode</h3>"
-    h += ("<p class='note'>Chaque barre est l'intervalle de valeur donné par une méthode. En <b style='color:#D4AF6A'>or</b>, les "
-          "méthodes fondamentales (ce que vaut l'entreprise d'après ses flux et ses comparables) ; en <b style='color:#6EA8FF'>bleu</b>, "
+    h += ("<p class='note'>Chaque barre est l'intervalle de valeur donné par une méthode. En <b style='color:#C98438'>or</b>, les "
+          "méthodes fondamentales (ce que vaut l'entreprise d'après ses flux et ses comparables) ; en <b style='color:#5B9BE0'>bleu</b>, "
           "les repères de marché. Le trait rouge est le cours, le trait vert la valeur centrale (médiane du DCF et des deux méthodes de comparables). "
           "Quand les barres se recouvrent largement, les méthodes convergent : la conclusion est plus solide.</p>")
     h += a["graphiques"].get("football", "")
     lignes = "".join(
-        f"<tr><td><span class='na-pastille' style='background:{'#D4AF6A' if f['famille'] == 'fondamentale' else '#6EA8FF'}'></span>"
+        f"<tr><td><span class='na-pastille' style='background:{'#C98438' if f['famille'] == 'fondamentale' else '#5B9BE0'}'></span>"
         f"{e(f['methode'])}<div class='note'>{e(f['detail'])}</div></td><td>{nb(f['bas'], 2)}</td>"
         f"<td>{nb(f['centre'], 2) if f['famille'] == 'fondamentale' or f['methode'].startswith('Objectifs') else '—'}</td>"
         f"<td>{nb(f['haut'], 2)}</td><td>{pc(f['potentiel'], signe=True) if f['famille'] == 'fondamentale' or f['methode'].startswith('Objectifs') else '—'}</td></tr>"
@@ -640,7 +640,7 @@ def page_pdf(a: dict) -> str:
     return f"""<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><style>
 @page {{ size: a4 portrait; margin: 1.1cm 1.3cm; }}
 body {{ font-family: Helvetica; font-size: 7.6pt; color: #1d1d1f; line-height: 1.3; }} p {{ margin: 0 0 3px; }}
-h1 {{ font-size: 14pt; margin: 0; color: #1F2A44; }} h2 {{ font-size: 9pt; color: #1F2A44; margin: 6px 0 2px; padding-bottom: 1px; border-bottom: 1px solid #D4AF6A; }}
+h1 {{ font-size: 14pt; margin: 0; color: #1C2C33; }} h2 {{ font-size: 9pt; color: #1C2C33; margin: 6px 0 2px; padding-bottom: 1px; border-bottom: 1px solid #C98438; }}
 .sous {{ color: #6e6e73; font-size: 8pt; }} .verdict {{ font-size: 12pt; font-weight: bold; color: {couleur}; margin-top: 4px; }}
 table {{ width: 100%; border-collapse: collapse; }} td, th {{ padding: 1px 4px; border-bottom: 0.5px solid #ddd; text-align: right; }}
 td:first-child, th:first-child {{ text-align: left; }} th {{ color: #6e6e73; font-weight: normal; }}

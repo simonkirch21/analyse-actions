@@ -41,6 +41,14 @@ UTILISATEUR = DONNEES / "utilisateur"
 INTERFACE = RESSOURCES / "interface"
 
 
+def police_graphiques() -> None:
+    """Les graphiques matplotlib utilisent la même police que l'app (DejaVu prend le relais pour les signes absents)."""
+    from matplotlib import font_manager, rcParams
+    for f in ("vigie-texte.ttf", "vigie-texte-gras.ttf"):
+        font_manager.fontManager.addfont(str(INTERFACE / "tiers" / f))
+    rcParams["font.family"] = ["Vigie Texte", "DejaVu Sans"]
+
+
 def liste_actions() -> Path:
     """Liste des actions : la version mise à jour par l'utilisateur si elle existe, sinon celle de l'app."""
     maj = DONNEES / "data" / "actions.json"

@@ -620,6 +620,7 @@ CSS = """
 .t-annees th.repere { text-align: left; }
 .t-annees td:first-child { max-width: 320px; }
 h3 { margin: 28px 0 8px; font-size: 17px; }
-.sommaire { background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; padding: 10px 16px; margin: 16px 0; font-size: 14px; }
-.sommaire a { color: var(--accent); text-decoration: none; margin-right: 14px; white-space: nowrap; }
+.sommaire { background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; padding: 10px 16px; margin: 16px 0; font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.sommaire b { flex-basis: 100%; }
+.sommaire a { color: var(--accent); text-decoration: none; white-space: nowrap; }
 """

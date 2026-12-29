@@ -363,14 +363,14 @@ def graphique_profitabilite(a: dict, fichier: str) -> None:
     x = [str(y) for y in a["annees"]]
     fig, (ax1, ax3) = plt.subplots(1, 2, figsize=(12, 4.6))
 
-    ax1.bar(x, _m(sig["Chiffre d'affaires (CA)"]), color="#2A3A5C", label="Chiffre d'affaires")
+    ax1.bar(x, _m(sig["Chiffre d'affaires (CA)"]), color="#355563", label="Chiffre d'affaires")
     ax1.set_ylabel(f"M {a['devise']}")
     ax2 = ax1.twinx()
-    for col, c in [("Marge d'EBE", "#6EA8FF"), ("Marge opérationnelle (REX / CA)", "#3BC48F"),
-                   ("Marge nette", "#FF6B5A")]:
+    for col, c in [("Marge d'EBE", "#5B9BE0"), ("Marge opérationnelle (REX / CA)", "#46B881"),
+                   ("Marge nette", "#EE6A5F")]:
         ax2.plot(x, marges[col] * 100, marker="o", color=c, label=col)
     ax2.set_ylabel("%")
-    ax2.axhline(0, color="#8D94A5", lw=0.5)
+    ax2.axhline(0, color="#9DB2B8", lw=0.5)
     h1, l1 = ax1.get_legend_handles_labels()
     h2, l2 = ax2.get_legend_handles_labels()
     ax1.legend(h1 + h2, l1 + l2, fontsize=8, loc="upper left")
@@ -380,7 +380,7 @@ def graphique_profitabilite(a: dict, fichier: str) -> None:
     charges = ca - sig["Résultat d'exploitation (REX)"]
     ax3.plot(x, ca / ca.iloc[0] * 100, marker="o", lw=2, label="Produits (CA)")
     ax3.plot(x, charges / charges.iloc[0] * 100, marker="o", lw=2, label="Charges d'exploitation")
-    ax3.fill_between(x, ca / ca.iloc[0] * 100, charges / charges.iloc[0] * 100, alpha=0.15, color="#8D94A5")
+    ax3.fill_between(x, ca / ca.iloc[0] * 100, charges / charges.iloc[0] * 100, alpha=0.15, color="#9DB2B8")
     ax3.set_title("Effet ciseau : produits vs charges (base 100)")
     ax3.legend(fontsize=8)
     ax3.grid(alpha=0.3)
@@ -402,16 +402,16 @@ def graphique_point_mort(a: dict, fichier: str) -> None:
         fig, ax = plt.subplots(figsize=(9, 4.6))
         xmax = max(ca, pm["Point mort d'exploitation"]) * 1.3
         x = np.linspace(0, xmax, 100)
-        ax.plot(_m(x), _m(x), color="#ECE8DF", lw=2, label="Chiffre d'affaires")
-        ax.plot(_m(x), _m(np.full_like(x, cf)), "--", color="#8D94A5", label="Charges fixes")
-        ax.plot(_m(x), _m(cf + (1 - m) * x), color="#FF6B5A", lw=2, label="Coûts totaux (fixes + variables)")
-        ax.axvline(_m(pm["Point mort d'exploitation"]), color="#6EA8FF", ls=":",
+        ax.plot(_m(x), _m(x), color="#E9EDE6", lw=2, label="Chiffre d'affaires")
+        ax.plot(_m(x), _m(np.full_like(x, cf)), "--", color="#9DB2B8", label="Charges fixes")
+        ax.plot(_m(x), _m(cf + (1 - m) * x), color="#EE6A5F", lw=2, label="Coûts totaux (fixes + variables)")
+        ax.axvline(_m(pm["Point mort d'exploitation"]), color="#5B9BE0", ls=":",
                    label=f"Point mort = {_m(pm['Point mort d\'exploitation']):,.0f} M".replace(",", " "))
-        ax.axvline(_m(ca), color="#3BC48F", lw=2, label=f"CA réel {a['annees'][-1]}")
+        ax.axvline(_m(ca), color="#46B881", lw=2, label=f"CA réel {a['annees'][-1]}")
         ax.fill_between(_m(x), _m(x), _m(cf + (1 - m) * x), where=x > pm["Point mort d'exploitation"],
-                        color="#3BC48F", alpha=0.12, label="Zone de bénéfice")
+                        color="#46B881", alpha=0.12, label="Zone de bénéfice")
         ax.fill_between(_m(x), _m(x), _m(cf + (1 - m) * x), where=x < pm["Point mort d'exploitation"],
-                        color="#FF6B5A", alpha=0.10, label="Zone de perte")
+                        color="#EE6A5F", alpha=0.10, label="Zone de perte")
         ax.set_xlabel(f"Chiffre d'affaires (M {a['devise']})")
         ax.set_ylabel(f"M {a['devise']}")
         ax.set_title(f"Point mort d'exploitation — exercice {a['annees'][-1]}")
@@ -428,20 +428,20 @@ def graphique_structure(a: dict, fichier: str) -> None:
     lab = [str(y) for y in a["annees"]]
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.6))
     w = 0.27
-    ax1.bar(x - w, _m(f["Fonds de roulement (FR)"]), w, label="FR", color="#6EA8FF")
-    ax1.bar(x, _m(f["Besoin en fonds de roulement (BFR)"]), w, label="BFR", color="#E9B866")
-    ax1.bar(x + w, _m(f["Trésorerie nette (TN = FR − BFR)"]), w, label="TN", color="#3BC48F")
-    ax1.axhline(0, color="#ECE8DF", lw=0.6)
+    ax1.bar(x - w, _m(f["Fonds de roulement (FR)"]), w, label="FR", color="#5B9BE0")
+    ax1.bar(x, _m(f["Besoin en fonds de roulement (BFR)"]), w, label="BFR", color="#DDA15E")
+    ax1.bar(x + w, _m(f["Trésorerie nette (TN = FR − BFR)"]), w, label="TN", color="#46B881")
+    ax1.axhline(0, color="#E9EDE6", lw=0.6)
     ax1.set_xticks(x, lab)
     ax1.set_ylabel(f"M {a['devise']}")
     ax1.set_title("Équilibre financier : FR − BFR = TN")
     ax1.legend(fontsize=8)
     ax1.grid(alpha=0.3, axis="y")
 
-    for col, c in [("Délai clients (jours)", "#6EA8FF"), ("Rotation des stocks (jours)", "#E9B866"),
-                   ("Délai fournisseurs (jours)", "#9AA8C7"), ("BFR normatif (jours de CA)", "#ECE8DF")]:
+    for col, c in [("Délai clients (jours)", "#5B9BE0"), ("Rotation des stocks (jours)", "#DDA15E"),
+                   ("Délai fournisseurs (jours)", "#B5C4C7"), ("BFR normatif (jours de CA)", "#E9EDE6")]:
         ax2.plot(lab, r[col], marker="o", label=col, color=c, lw=2 if "BFR" in col else 1.2)
-    ax2.axhline(0, color="#8D94A5", lw=0.5)
+    ax2.axhline(0, color="#9DB2B8", lw=0.5)
     ax2.set_title("Délais et BFR en jours")
     ax2.legend(fontsize=8)
     ax2.grid(alpha=0.3)
@@ -461,20 +461,20 @@ def graphique_flux(a: dict, fichier: str) -> None:
     for i, (nom, v) in enumerate(etapes):
         v = 0 if pd.isna(v) else v
         bas = cumul if i else 0
-        ax1.bar(nom, _m(v), bottom=_m(bas), color="#3BC48F" if v >= 0 else "#FF6B5A")
+        ax1.bar(nom, _m(v), bottom=_m(bas), color="#46B881" if v >= 0 else "#EE6A5F")
         cumul = bas + v
     ftd = d["= Flux de trésorerie disponible (FTD)"]
-    ax1.bar("FTD", _m(ftd), color="#6EA8FF")
-    ax1.axhline(0, color="#ECE8DF", lw=0.6)
+    ax1.bar("FTD", _m(ftd), color="#5B9BE0")
+    ax1.axhline(0, color="#E9EDE6", lw=0.6)
     ax1.set_title(f"De l'EBE au flux de trésorerie disponible ({an})")
     ax1.set_ylabel(f"M {a['devise']}")
     ax1.grid(alpha=0.3, axis="y")
 
     x = np.arange(len(a["annees"]))
     w = 0.27
-    ax2.bar(x - w, _m(fl["Capacité d'autofinancement (CAF)"]), w, label="CAF", color="#6EA8FF")
-    ax2.bar(x, _m(-fl["− Investissements (CAPEX)"]), w, label="Investissements", color="#E9B866")
-    ax2.bar(x + w, _m(fl["Dividendes versés"]), w, label="Dividendes", color="#9AA8C7")
+    ax2.bar(x - w, _m(fl["Capacité d'autofinancement (CAF)"]), w, label="CAF", color="#5B9BE0")
+    ax2.bar(x, _m(-fl["− Investissements (CAPEX)"]), w, label="Investissements", color="#DDA15E")
+    ax2.bar(x + w, _m(fl["Dividendes versés"]), w, label="Dividendes", color="#B5C4C7")
     ax2.set_xticks(x, [str(y) for y in a["annees"]])
     ax2.set_title("Ce que l'entreprise génère (CAF) et ce qu'elle en fait")
     ax2.legend(fontsize=8)
@@ -491,12 +491,12 @@ def graphique_rentabilite(a: dict, fichier: str) -> None:
     # Décomposition marge × rotation avec courbes d'iso-rentabilité (style Vernimmen, vu en cours)
     rot = np.linspace(0.05, 4, 300)
     for niveau in [0.05, 0.10, 0.15, 0.25, 0.40]:
-        ax1.plot(rot, niveau / rot * 100, color="#8D94A5", lw=0.7, ls="--")
-        ax1.text(3.9, niveau / 3.9 * 100, f"Re {niveau:.0%}", fontsize=7, color="#8D94A5", va="bottom", ha="right")
+        ax1.plot(rot, niveau / rot * 100, color="#9DB2B8", lw=0.7, ls="--")
+        ax1.text(3.9, niveau / 3.9 * 100, f"Re {niveau:.0%}", fontsize=7, color="#9DB2B8", va="bottom", ha="right")
     marge = r["Marge économique (REX × (1 − IS) / CA)"] * 100
     rotation = r["Rotation de l'actif (CA / actif éco.)"]
-    ax1.plot(rotation, marge, color="#6EA8FF", lw=1)
-    ax1.scatter(rotation, marge, color="#6EA8FF", zorder=3)
+    ax1.plot(rotation, marge, color="#5B9BE0", lw=1)
+    ax1.scatter(rotation, marge, color="#5B9BE0", zorder=3)
     for an, xx, yy in zip(a["annees"], rotation, marge):
         if pd.notna(xx) and pd.notna(yy):
             ax1.annotate(str(an), (xx, yy), fontsize=8, xytext=(4, 4), textcoords="offset points")
@@ -511,10 +511,10 @@ def graphique_rentabilite(a: dict, fichier: str) -> None:
 
     x = np.arange(len(a["annees"]))
     w = 0.27
-    ax2.bar(x - w, r["Rentabilité économique Re (ROIC)"] * 100, w, label="Re (ROIC)", color="#6EA8FF")
-    ax2.bar(x, r["Coût net de la dette i"] * 100, w, label="Coût de la dette i", color="#E9B866")
-    ax2.bar(x + w, r["ROE observé (RN / CP n−1)"] * 100, w, label="ROE", color="#3BC48F")
-    ax2.axhline(0, color="#ECE8DF", lw=0.6)
+    ax2.bar(x - w, r["Rentabilité économique Re (ROIC)"] * 100, w, label="Re (ROIC)", color="#5B9BE0")
+    ax2.bar(x, r["Coût net de la dette i"] * 100, w, label="Coût de la dette i", color="#DDA15E")
+    ax2.bar(x + w, r["ROE observé (RN / CP n−1)"] * 100, w, label="ROE", color="#46B881")
+    ax2.axhline(0, color="#E9EDE6", lw=0.6)
     ax2.set_xticks(x, [str(y) for y in a["annees"]])
     ax2.set_ylabel("%")
     ax2.set_title("Effet de levier : Re > i  →  ROE > Re")

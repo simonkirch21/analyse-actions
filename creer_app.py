@@ -21,7 +21,6 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch
 import numpy as np
 
 PROJET = Path(__file__).parent.resolve()
@@ -36,8 +35,8 @@ A_COPIER = ["partie1_donnees.py", "partie2_performance.py", "partie3_marche.py",
             "analyse_complete.py", "interpretation.py", "construire_liste.py", "app.py",
             "partie8_analyse_financiere.py", "interpretation_financiere.py",
             "partie9_valorisation.py", "interpretation_valorisation.py", "comparaison.py", "export.py",
-            "portefeuille.py", "marche.py", "actualites.py", "chemins.py",
-            "simulateur.py", "suivi.py", "base_fondamentale.py", "macro.py", "fictifs.py", "taux.py", "calendrier.py", "options_cotees.py", "dcf_avance.py", "note_analyse.py", "resultats.py", "qualite.py", "facteurs.py", "dividendes.py", "secteurs.py", "etf.py", "journal.py",
+            "portefeuille.py", "optimal.py", "yahoo.py", "marche.py", "actualites.py", "chemins.py",
+            "simulateur.py", "fiche.py", "postes.py", "comptes.py", "logos.py", "decouvert.py", "attribution.py", "places.py", "villes.py", "flux.py", "positions.py", "avis.py", "telephone.py", "push.py", "mobile.py", "suivi.py", "base_fondamentale.py", "macro.py", "fictifs.py", "taux.py", "calendrier.py", "options_cotees.py", "dcf_avance.py", "note_analyse.py", "resultats.py", "qualite.py", "facteurs.py", "dividendes.py", "secteurs.py", "etf.py", "journal.py", "risque.py", "vigie.py", "documents.py",
             "requirements.txt",
             "interface", "data"]
 
@@ -63,31 +62,26 @@ def installer_code() -> None:
 
 
 def dessiner_icone(fichier_png: Path) -> None:
-    """Icône 1024×1024 : carré arrondi bleu avec une courbe boursière."""
-    fig = plt.figure(figsize=(10.24, 10.24), dpi=100)
-    ax = fig.add_axes([0, 0, 1, 1])
-    ax.set_xlim(0, 1)
-    ax.set_ylim(0, 1)
-    ax.axis("off")
-    fig.patch.set_alpha(0)
-    # Fond : carré aux coins arrondis (format des icônes macOS)
-    ax.add_patch(FancyBboxPatch((0.1, 0.1), 0.8, 0.8, boxstyle="round,pad=0,rounding_size=0.18",
-                                facecolor="#14305A", edgecolor="none"))
-    ax.add_patch(FancyBboxPatch((0.1, 0.1), 0.8, 0.4, boxstyle="round,pad=0,rounding_size=0.18",
-                                facecolor="#1B3A6B", edgecolor="none", alpha=0.5))
-    # Barres
-    for i, h in enumerate([0.14, 0.22, 0.18, 0.30, 0.38]):
-        ax.add_patch(FancyBboxPatch((0.22 + i * 0.12, 0.2), 0.07, h,
-                                    boxstyle="round,pad=0,rounding_size=0.015",
-                                    facecolor="white", alpha=0.25, edgecolor="none"))
-    # Courbe
-    x = np.linspace(0.2, 0.8, 60)
-    rng = np.random.default_rng(3)
-    y = 0.35 + 0.38 * (x - 0.2) / 0.6 + np.cumsum(rng.normal(0, 0.012, 60)) * 0.6
-    ax.plot(x, y, color="white", lw=26, solid_capstyle="round", solid_joinstyle="round")
-    ax.scatter([x[-1]], [y[-1]], s=2200, color="#D4AF6A", zorder=3, edgecolors="white", linewidths=8)
-    fig.savefig(fichier_png, transparent=True)
-    plt.close(fig)
+    """Icône 1024×1024 : un V en facettes, comme une aiguille de compas, sous le feu de la vigie."""
+    from PIL import Image, ImageDraw, ImageFilter
+    n = 2048                                         # dessin en double taille, réduit à la fin (bords nets)
+    fond = Image.linear_gradient("L").resize((n, n))
+    fond = Image.composite(Image.new("RGB", (n, n), "#0A1A23"), Image.new("RGB", (n, n), "#1D4759"), fond)
+    forme = Image.new("L", (n, n), 0)
+    ImageDraw.Draw(forme).rounded_rectangle([.1 * n, .1 * n, .9 * n, .9 * n], .18 * n, fill=255)
+    image = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    image.paste(fond, (0, 0), forme)
+    P = lambda *points: [((.225 + x * .0055) * n, (.215 + y * .0055) * n) for x, y in points]
+    signe = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    d = ImageDraw.Draw(signe)
+    for couleur, points in (("#F2EFE4", ((8, 16), (50, 90), (50, 62))), ("#AEBFC0", ((8, 16), (30, 16), (50, 62))),
+                            ("#8F7B45", ((92, 16), (50, 90), (50, 62))), ("#DCC68A", ((92, 16), (70, 16), (50, 62)))):
+        d.polygon(P(*points), fill=couleur)
+    d.ellipse([*P((42.5, 14.5))[0], *P((57.5, 29.5))[0]], fill="#EC7FB4")
+    ombre = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    ombre.paste((0, 0, 0, 120), (0, int(.018 * n)), signe.split()[3])
+    image = Image.alpha_composite(Image.alpha_composite(image, ombre.filter(ImageFilter.GaussianBlur(.016 * n))), signe)
+    image.resize((1024, 1024), Image.LANCZOS).save(fichier_png)
 
 
 def creer_icns(png: Path, icns: Path) -> None:
@@ -137,8 +131,8 @@ exec arch -{platform.machine()} "$DOSSIER/.venv/bin/python" "$DOSSIER/app.py" >>
             "CFBundleName": NOM,
             "CFBundleDisplayName": NOM,
             "CFBundleIdentifier": "local.analyse-actions",
-            "CFBundleVersion": "1.0",
-            "CFBundleShortVersionString": "1.0",
+            "CFBundleVersion": "2.0",
+            "CFBundleShortVersionString": "2.0",
             "CFBundleExecutable": "AnalyseActions",
             "CFBundleIconFile": "icone",
             "CFBundlePackageType": "APPL",

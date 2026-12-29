@@ -21,6 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 import yfinance as yf
 
 import chemins
+import yahoo
 from portefeuille import SECTEURS_FR
 
 FICHIER = chemins.UTILISATEUR / "base_fondamentale.json"
@@ -39,15 +40,21 @@ def _f(x):
     return None if math.isnan(x) or math.isinf(x) else x
 
 
-def univers() -> list:
+# Grandes actions des autres bourses : gardées à part, seul le portefeuille optimal les demande
+EUROPE = {"Francfort (DAX)", "Londres (FTSE 100)", "Madrid (IBEX 35)", "Zurich (SMI)", "Stockholm (OMXS30)"}
+
+
+def univers(europe: bool = False) -> list:
     liste = json.loads(chemins.liste_actions().read_text(encoding="utf-8"))
-    places = {"S&P 500", "Paris", "Amsterdam", "Bruxelles", "Lisbonne", "Dublin", "Milan", "Oslo"}
+    places = {"S&P 500", "Paris", "Amsterdam", "Bruxelles", "Lisbonne", "Dublin", "Milan", "Oslo"} | (EUROPE if europe else set())
     return [a for a in liste if a["place"] in places]
 
 
 def _fiche(action: dict, taux: dict) -> dict:
     i = {}
     for essai in range(4):           # Yahoo limite le nombre de requêtes : on réessaie en attendant
+        if yahoo.bloque():
+            return None
         try:
             i = yf.Ticker(action["ticker"]).info or {}
             if i.get("marketCap") or i.get("quoteType"):
@@ -58,14 +65,15 @@ def _fiche(action: dict, taux: dict) -> dict:
     if not i.get("marketCap"):
         return None
     devise = i.get("financialCurrency") or i.get("currency") or action.get("devise") or "EUR"
-    vers_eur = taux.get(i.get("currency") or devise, 1.0)
+    cotation = i.get("currency") or devise                       # Londres cote en pence, mais sa capitalisation est en livres
+    vers_eur = taux.get("GBP" if cotation == "GBp" else cotation, 1.0)
     dette, cash, ebitda = _f(i.get("totalDebt")), _f(i.get("totalCash")), _f(i.get("ebitda"))
     levier = (dette - cash) / ebitda if None not in (dette, cash, ebitda) and ebitda > 0 else None
     rdt = _f(i.get("dividendYield"))
     rdt = rdt / 100 if rdt is not None else None                 # Yahoo donne 3,2 pour 3,2 %
     cours, objectif = _f(i.get("currentPrice")), _f(i.get("targetMeanPrice"))
     return {
-        "ticker": action["ticker"], "nom": action["nom"], "place": action["place"],
+        "ticker": action["ticker"], "nom": action["nom"], "place": action["place"], "cotation": cotation,
         "secteur": SECTEURS_FR.get(i.get("sector"), i.get("sector") or "Non renseigné"),
         "industrie": i.get("industry") or "", "cle_industrie": i.get("industryKey") or "",
         "cle_secteur": i.get("sectorKey") or "",
@@ -86,7 +94,14 @@ def construire() -> list:
             return None
         etat.update(en_cours=True, faits=0)
     try:
-        actions = univers()
+        try:
+            avant = json.loads(FICHIER.read_text(encoding="utf-8"))
+        except (FileNotFoundError, json.JSONDecodeError):
+            avant = {"date": 0, "actions": []}
+        connues = {a["ticker"] for a in avant["actions"]}
+        recente = time.time() - avant["date"] < DUREE_VALIDITE
+        # base du jour : seulement ce qui manque ; sinon tout, en commençant par ce qui manque
+        actions = sorted((a for a in univers(europe=True) if not recente or a["ticker"] not in connues), key=lambda a: a["ticker"] in connues)
         etat["total"] = len(actions)
         taux = {"EUR": 1.0}
         for dev in ("USD", "NOK", "GBP", "CHF", "SEK", "DKK"):
@@ -104,22 +119,24 @@ def construire() -> list:
             fiches = [f for f in ex.map(tache, actions) if f]
         # Les entreprises que Yahoo n'a pas renvoyées cette fois (limite de requêtes) gardent
         # leurs données de la veille
-        try:
-            anciennes = json.loads(FICHIER.read_text(encoding="utf-8"))["actions"]
-            presents = {f["ticker"] for f in fiches}
-            fiches += [a for a in anciennes if a["ticker"] not in presents]
-        except (FileNotFoundError, json.JSONDecodeError, KeyError):
-            pass
+        obtenues, presents = len(fiches), {f["ticker"] for f in fiches}
+        fiches += [a for a in avant["actions"] if a["ticker"] not in presents]
+        if not fiches:
+            return None
+        # refus de Yahoo en cours de route : on garde ce qui est venu et on ne réessaie que dans une heure
+        date = avant["date"] if recente else time.time() if obtenues > 0.6 * len(actions) else time.time() - DUREE_VALIDITE + 3600
+        etat["pause"] = time.time() + 3600 if obtenues < 0.6 * len(actions) else 0
         chemins.UTILISATEUR.mkdir(parents=True, exist_ok=True)
-        FICHIER.write_text(json.dumps({"date": time.time(), "actions": fiches}, ensure_ascii=False),
+        FICHIER.write_text(json.dumps({"date": date, "actions": fiches}, ensure_ascii=False),
                            encoding="utf-8")
         return fiches
     finally:
         etat["en_cours"] = False
 
 
-def charger(reconstruire_si_perimee: bool = True):
-    """La base si elle existe (et la relance en arrière-plan si elle a plus d'un jour)."""
+def charger(reconstruire_si_perimee: bool = True, europe: bool = False):
+    """La base si elle existe (et la relance en arrière-plan si elle a plus d'un jour).
+    europe=True ajoute Francfort, Londres, Madrid, Zurich et Stockholm."""
     try:
         d = json.loads(FICHIER.read_text(encoding="utf-8"))
     except (FileNotFoundError, json.JSONDecodeError):
@@ -130,10 +147,10 @@ def charger(reconstruire_si_perimee: bool = True):
         for a in d["actions"]:
             if a.get("secteur") in (None, "", "Non renseigné") and secteurs_liste.get(a["ticker"]):
                 a["secteur"] = SECTEURS_FR.get(secteurs_liste[a["ticker"]], secteurs_liste[a["ticker"]])
-    perimee = d is None or time.time() - d["date"] > DUREE_VALIDITE
-    if perimee and reconstruire_si_perimee and not etat["en_cours"]:
+    perimee = d is None or time.time() - d["date"] > DUREE_VALIDITE or not any(a["place"] in EUROPE for a in d["actions"])
+    if perimee and reconstruire_si_perimee and not etat["en_cours"] and time.time() > etat.get("pause", 0):
         threading.Thread(target=construire, daemon=True).start()
-    return d["actions"] if d else None
+    return [a for a in d["actions"] if europe or a["place"] not in EUROPE] if d else None
 
 
 class TauxVersEuro(dict):
@@ -151,9 +168,9 @@ class TauxVersEuro(dict):
         return super().get(devise, defaut)
 
 
-def concurrents(ticker: str, n: int = 4) -> list:
+def concurrents(ticker: str, n: int = 4, reconstruire: bool = True) -> list:
     """Entreprises de la même industrie (sinon du même secteur), de taille la plus proche."""
-    base = charger()
+    base = charger(reconstruire)
     if not base:
         return []
     cible = next((a for a in base if a["ticker"] == ticker), None)

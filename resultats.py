@@ -96,13 +96,13 @@ def graphique(r: dict, ticker: str, fichier: str) -> None:
     x = np.arange(len(p))
     fig, (a1, a2) = plt.subplots(2, 1, figsize=(10, 5.6), sharex=True)
     s = [q["surprise"] * 100 if q["surprise"] is not None else 0 for q in p]
-    a1.bar(x, s, color=["#3BC48F" if v >= 0 else "#FF6B5A" for v in s], width=0.6)
-    a1.axhline(0, color="#8D94A5", lw=0.8)
+    a1.bar(x, s, color=["#46B881" if v >= 0 else "#EE6A5F" for v in s], width=0.6)
+    a1.axhline(0, color="#9DB2B8", lw=0.8)
     a1.set_ylabel("Surprise sur le BPA (%)")
     a1.set_title(f"{ticker} : écart entre bénéfice publié et attendu, et réaction du cours", loc="left")
     rp = [q["reaction_propre"] * 100 if q["reaction_propre"] is not None else 0 for q in p]
-    a2.bar(x, rp, color=["#3BC48F" if v >= 0 else "#FF6B5A" for v in rp], width=0.6)
-    a2.axhline(0, color="#8D94A5", lw=0.8)
+    a2.bar(x, rp, color=["#46B881" if v >= 0 else "#EE6A5F" for v in rp], width=0.6)
+    a2.axhline(0, color="#9DB2B8", lw=0.8)
     a2.set_ylabel("Réaction du cours\nvs indice (%)")
     a2.set_xticks(x)
     a2.set_xticklabels([q["date"][:7] for q in p], rotation=45, ha="right", fontsize=8.5)

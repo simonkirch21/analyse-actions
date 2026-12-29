@@ -462,13 +462,13 @@ CSS = """
 .liste-actus a { color: var(--texte); text-decoration: none; }
 .liste-actus a:hover { color: var(--accent); text-decoration: underline; }
 /* Thème « salle des marchés » : papier ivoire et encre marine, or pour l'accent */
-:root { --fond:#0A0F1C; --carte:#10182A; --texte:#ECE8DF; --doux:#8D94A5; --bord:#1E2940;
-        --accent:#D4AF6A; --or:#D4AF6A; --vert:#3BC48F; --rouge:#FF6B5A; color-scheme: dark;
+:root { --fond:#060B0E; --carte:#0B1418; --texte:#E9EDE6; --doux:#9DB2B8; --bord:#1C2C33;
+        --accent:#C98438; --or:#C98438; --vert:#46B881; --rouge:#EE6A5F; color-scheme: dark;
         --serif: "New York", ui-serif, "Iowan Old Style", Cambria, Georgia, serif;
         --mono: ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, monospace; }
 @media (prefers-color-scheme: dark) {
-  :root { --fond:#0A0F1C; --carte:#10182A; --texte:#ECE8DF; --doux:#8D94A5; --bord:#1E2940;
-          --accent:#D4AF6A; --or:#D4AF6A; --vert:#3BC48F; --rouge:#FF6B5A; }
+  :root { --fond:#060B0E; --carte:#0B1418; --texte:#E9EDE6; --doux:#9DB2B8; --bord:#1C2C33;
+          --accent:#C98438; --or:#C98438; --vert:#46B881; --rouge:#EE6A5F; }
 }
 * { box-sizing: border-box; }
 body { margin:0; background:var(--fond); color:var(--texte);
@@ -562,7 +562,7 @@ def generer_html(a: dict) -> str:
         f'<div class="kpi"{_x(a, l)} title="{html.escape(ip.AIDE_KPI.get(l, ""))}"><div class="l">{l}</div>'
         f'<div class="v">{v}</div>{pastilles.get(l, "")}</div>' for l, v in kpis
     ) + "</div>"
-    h += ("<p class='note'>Passe la souris sur un chiffre pour voir sa définition (clique sur ceux encadrés d'or au survol pour le détail du calcul). "
+    h += ("<p class='note'>Passe la souris sur un chiffre pour voir sa définition (clique sur ceux qui s'encadrent au survol pour le détail du calcul). "
           "Chaque partie commence par une explication de la notion, puis ce qu'il faut "
           "retenir pour cette action, puis les chiffres détaillés et les graphiques.</p>")
     h += ip.resume_debutant(a)

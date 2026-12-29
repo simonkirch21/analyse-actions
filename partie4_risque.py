@@ -199,10 +199,10 @@ def graphique(r: pd.Series, tab: pd.DataFrame, bt: dict, ticker: str, fichier: s
 
     # 1. Histogramme vs loi normale + VaR
     ax1 = fig.add_subplot(g[0, 0])
-    ax1.hist(r * 100, bins=80, density=True, alpha=0.6, color="#6EA8FF", label="Observé")
+    ax1.hist(r * 100, bins=80, density=True, alpha=0.6, color="#5B9BE0", label="Observé")
     x = np.linspace(r.min(), r.max(), 300)
-    ax1.plot(x * 100, stats.norm.pdf(x, r.mean(), r.std()) / 100, "--", color="#ECE8DF", label="Loi normale")
-    couleurs = {"VaR 95%": "#F2A65A", "VaR 99%": "#FF6B5A"}
+    ax1.plot(x * 100, stats.norm.pdf(x, r.mean(), r.std()) / 100, "--", color="#E9EDE6", label="Loi normale")
+    couleurs = {"VaR 95%": "#C98438", "VaR 99%": "#EE6A5F"}
     for col, c in couleurs.items():
         v = tab.loc["Historique", col]
         ax1.axvline(-v * 100, color=c, label=f"{col} hist. = {v:.1%}")
@@ -215,16 +215,16 @@ def graphique(r: pd.Series, tab: pd.DataFrame, bt: dict, ticker: str, fichier: s
     stats.probplot(r, dist="norm", plot=ax2)        # R : qqnorm(r); qqline(r)
     ax2.set_title("QQ-plot vs loi normale")
     ax2.get_lines()[0].set_markersize(2)
-    ax2.get_lines()[0].set_color("#6EA8FF")
-    ax2.get_lines()[1].set_color("#FF6B5A")
+    ax2.get_lines()[0].set_color("#5B9BE0")
+    ax2.get_lines()[1].set_color("#EE6A5F")
 
     # 3. Backtest : rendements et VaR prévue, exceptions en rouge
     ax3 = fig.add_subplot(g[1, :])
     s = bt["_serie"]
-    ax3.plot(s.index, s["r"] * 100, color="#8D94A5", lw=0.5, label="Rendement")
-    ax3.plot(s.index, -s["var"] * 100, color="#F2A65A", label="−VaR 95 % (1 an glissant)")
+    ax3.plot(s.index, s["r"] * 100, color="#9DB2B8", lw=0.5, label="Rendement")
+    ax3.plot(s.index, -s["var"] * 100, color="#C98438", label="−VaR 95 % (1 an glissant)")
     exc = s[s["exception"]]
-    ax3.scatter(exc.index, exc["r"] * 100, color="#FF6B5A", s=10,
+    ax3.scatter(exc.index, exc["r"] * 100, color="#EE6A5F", s=10,
                 label=f"Exceptions : {bt['exceptions']} (attendu ≈ {bt['attendues']:.0f})")
     ax3.set_title(f"{ticker} — backtest de la VaR 95 % historique")
     ax3.set_ylabel("%")

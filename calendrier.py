@@ -125,7 +125,8 @@ def resultats() -> list:
     res = []
     try:
         import yfinance as yf
-        df = yf.Calendars().get_earnings_calendar(limit=100)
+        debut = pd.Timestamp.now().normalize()
+        df = yf.Calendars(start=debut.strftime("%Y-%m-%d"), end=(debut + pd.Timedelta(days=45)).strftime("%Y-%m-%d")).get_earnings_calendar(limit=100)      # les plus grandes d'abord
         df = df.reset_index()
         for _, l in df.iterrows():
             d = pd.Timestamp(l.get("Event Start Date"))

@@ -81,8 +81,8 @@ def _lire_flux(source: str, url: str, n: int = 15) -> list:
     return articles
 
 
-def generales(n: int = 24) -> list:
-    """Dernières actualités économiques, toutes sources confondues."""
+def generales(n: int = 24, duree: float = 900) -> list:
+    """Dernières actualités économiques, toutes sources confondues (duree : âge maximal du cache, en secondes)."""
     def calcul():
         tous = []
         for source, url in FLUX.items():
@@ -98,7 +98,7 @@ def generales(n: int = 24) -> list:
             vus.add(cle)
             res.append({k: v for k, v in a.items() if k != "_t"})
         return res[:n]
-    return _en_cache("generales", 900, calcul)
+    return _en_cache("generales", duree, calcul)
 
 
 def _sans_accent(texte: str) -> str:

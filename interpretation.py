@@ -622,9 +622,9 @@ CSS = """
 .lexique dt { font-weight: 700; margin-top: 10px; }
 .lexique dd { margin: 2px 0 0; color: var(--doux); }
 code { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
-:root { --notion-fond: #121D33; --lecture-fond: #1E1B14; }
+:root { --notion-fond: #0B1418; --lecture-fond: #0B1418; }
 @media (prefers-color-scheme: dark) {
-  :root { --notion-fond: #121D33; --lecture-fond: #1E1B14; }
+  :root { --notion-fond: #0B1418; --lecture-fond: #0B1418; }
   .niveau.bon { background: #143d22; color: #7fe0a0; }
   .niveau.moyen { background: #3d2f12; color: #f3c46b; }
   .niveau.mauvais { background: #45201b; color: #ff9d90; }

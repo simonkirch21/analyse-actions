@@ -22,3 +22,7 @@ dist/
 
 # Construction Windows
 build_windows/
+data/*.pkl
+data/pays.json
+logos/
+data/villes.json

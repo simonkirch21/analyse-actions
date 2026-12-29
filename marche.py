@@ -111,13 +111,53 @@ def _points(s: pd.Series, n: int) -> list:
 # Indices
 # ---------------------------------------------------------------------------
 def historiques_indices() -> pd.DataFrame:
-    return _en_cache("indices_max", 3600, lambda: _telecharger([i[0] for i in INDICES], "max"))
+    def calcul():
+        codes, garde = [i[0] for i in INDICES], chemins.DONNEES / "data" / "indices.pkl"
+        try:
+            d = _telecharger(codes, "max")
+        except Exception:
+            d = pd.DataFrame()
+        pleins = [c for c in codes if c in d and d[c].count() > 1]
+        if len(pleins) < len(codes):      # Yahoo Finance en oublie parfois : on complète avec le dernier relevé du disque
+            try:
+                v = pd.read_pickle(garde)
+            except Exception:
+                v = pd.DataFrame()
+            d = pd.concat([d[pleins], v[[c for c in codes if c not in pleins and c in v]]], axis=1).sort_index() if pleins else v
+        if d.empty:
+            raise ValueError("Cours des indices indisponibles pour l'instant.")
+        if pleins:
+            try:
+                garde.parent.mkdir(exist_ok=True)
+                d.to_pickle(garde)
+            except OSError:
+                pass
+        return d
+    return _en_cache("indices_max", 3600, calcul)
+
+
+def _historique_complet(code: str) -> pd.Series:
+    """L'historique d'un indice. Yahoo Finance en oublie parfois un dans un envoi groupé : on le redemande alors seul."""
+    h = historiques_indices()
+    s = h[code].dropna() if code in h else pd.Series(dtype=float)
+    if len(s) > 1:
+        return s
+    def seul():
+        d = _telecharger([code], "max")
+        v = (d[code] if code in d else d.iloc[:, 0]).dropna() if d.shape[1] else pd.Series(dtype=float)
+        if len(v) < 2:
+            raise ValueError("Cours indisponibles pour l'instant.")
+        return v
+    return _en_cache(f"indice_seul_{code}", 3600, seul)
 
 
 def indices() -> list:
     def calcul():
         h = historiques_indices()
-        recent = _telecharger([i[0] for i in INDICES], "5d")      # dernier cours à jour
+        try:
+            recent = _telecharger([i[0] for i in INDICES], "5d")      # dernier cours à jour
+        except Exception:
+            recent = pd.DataFrame()      # Yahoo Finance ne répond pas : on garde l'historique, sa date est affichée
         debut_annee = pd.Timestamp(pd.Timestamp.today().year, 1, 1)
         res = []
         for code, nom, zone, unite, aide in INDICES:
@@ -142,7 +182,7 @@ def historique(code: str, periode: str) -> dict:
     """Série d'un indice pour le grand graphique (1m, 6m, 1y, 5y, max)."""
     if code not in [i[0] for i in INDICES]:
         raise ValueError("Indice inconnu")
-    s = historiques_indices()[code].dropna()
+    s = _historique_complet(code)
     jours = {"1m": 31, "6m": 183, "1y": 366, "5y": 1827, "10y": 3653}.get(periode)
     if jours:
         s = s[s.index >= s.index[-1] - pd.Timedelta(days=jours)]

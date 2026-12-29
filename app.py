@@ -29,9 +29,12 @@ from flask import Flask, Response, jsonify, request, send_from_directory, abort
 
 import analyse_complete as ac
 import comparaison as cp
+import telephone
+import mobile
 import export
 import json
 import portefeuille as pf
+import optimal
 import marche
 import actualites
 import simulateur
@@ -48,6 +51,12 @@ import journal
 import secteurs
 import etf
 import dividendes
+import risque
+import fiche
+import places
+import postes
+import vigie
+import documents
 from datetime import date
 
 import chemins
@@ -186,6 +195,95 @@ def api_actualites():
     return _reponse(actualites.generales)
 
 
+@app.get("/api/actualites/direct")
+def api_actualites_direct():
+    """Mêmes sources, relues au plus une fois par minute : sert au halo qui signale une nouvelle."""
+    return _reponse(actualites.generales, 24, 60)
+
+
+@app.get("/api/places")
+def api_places():
+    return _reponse(places.tableau)
+
+
+@app.get("/api/accueil/<nom>")
+def api_accueil(nom):
+    """Données de la vitrine de l'accueil : places et liens, détroits, avions."""
+    import mobile
+    if nom not in ("places", "detroits", "avions"):
+        abort(404)
+    return _reponse(mobile.VUES[nom])
+
+
+@app.get("/api/logo/<ticker>")
+def api_logo(ticker):
+    if not NOM_VALIDE.match(ticker) or len(ticker) > 20:
+        abort(404)
+    import logos
+    image = logos.logo(ticker)
+    if not image:
+        abort(404)
+    return Response(image, mimetype="image/png", headers={"Cache-Control": "private, max-age=604800"})
+
+
+@app.get("/api/ville")
+def api_ville():
+    """Entreprises d'une place financière, pour la ville en relief de l'accueil."""
+    import villes
+    return _reponse(villes.ville, request.args.get("code", ""))
+
+
+@app.get("/api/positions/<quoi>")
+def api_positions(quoi):
+    """Le portefeuille face au pétrole, par pays, et les actions concernées par un détroit."""
+    import positions
+    if quoi == "detroit":
+        return _reponse(positions.exposees, request.args.get("id", 0, type=int))
+    return _reponse({"choc": positions.choc, "pays": positions.geographie}[quoi]) if quoi in ("choc", "pays") else (jsonify(erreur="Demande inconnue."), 404)
+
+
+@app.get("/api/flux/<quoi>")
+def api_flux(quoi):
+    """Les autres couches du globe : passages dans les détroits, avions en vol."""
+    import flux
+    return _reponse({"detroits": flux.detroits, "avions": flux.avions, "alertes": flux.alertes}[quoi]) if quoi in ("detroits", "avions", "alertes") else (jsonify(erreur="Flux inconnu."), 404)
+
+
+@app.get("/api/postes/<poste>")
+def api_postes(poste):
+    """Tableaux de veille : publications, speculateurs, saisons, tendances, et voisins de marché d'une action."""
+    ticker, nom = (request.args.get("ticker") or "").upper() or None, request.args.get("nom")
+    if ticker and not NOM_VALIDE.match(ticker):
+        abort(400)
+    if poste == "speculateurs":
+        return _reponse(postes.speculateurs)
+    if poste in ("saisons", "tendances"):
+        return _reponse(getattr(postes, poste), ticker, nom, bool(ticker) and request.args.get("seul") == "1")
+    if poste in ("publications", "voisins", "carte") and ticker:
+        return _reponse(getattr(postes, poste), ticker)
+    abort(404)
+
+
+@app.get("/api/dossier/<quoi>/<ticker>")
+def api_dossier(quoi, ticker):
+    """Panneaux de la page action : valorisation historique, comptes annuels, ventes à découvert."""
+    import avis
+    import comptes
+    import decouvert
+    calculs = {"valorisation": comptes.valorisation, "comptes": comptes.annuels, "argent": comptes.argent, "decouvert": decouvert.tableau, "analystes": avis.analystes, "dirigeants": avis.dirigeants}
+    if quoi not in calculs or not NOM_VALIDE.match(ticker):
+        abort(404)
+    return _reponse(calculs[quoi], ticker.upper())
+
+
+@app.get("/api/fiche/<ticker>")
+def api_fiche(ticker):
+    """Séries des graphiques et analyse de risque de la page d'une action."""
+    if not NOM_VALIDE.match(ticker):
+        abort(400)
+    return _action_fictive(lambda: fiche.fiche(ticker.upper(), request.args.get("forcer") == "1"))
+
+
 @app.get("/api/actualites/<ticker>")
 def api_actualites_action(ticker):
     if not NOM_VALIDE.match(ticker):
@@ -234,6 +332,39 @@ def api_lire_suivi():
 @app.post("/api/suivi")
 def api_enregistrer_suivi():
     return jsonify(suivi.enregistrer(request.get_json(force=True)))
+
+
+@app.get("/api/telephone")
+def api_telephone():
+    return _reponse(telephone.etat)
+
+
+@app.post("/api/telephone")
+def api_regler_telephone():
+    d = request.get_json(force=True)
+    return _reponse(telephone.regler, d if isinstance(d, dict) else {})
+
+
+@app.get("/api/mobile")
+def api_mobile():
+    return _reponse(mobile.etat)
+
+
+@app.post("/api/mobile")
+def api_regler_mobile():
+    d = request.get_json(force=True)
+    return _reponse(mobile.regler, d if isinstance(d, dict) else {})
+
+
+@app.post("/api/telephone/push")
+def api_regler_push():
+    d = request.get_json(force=True)
+    return _reponse(lambda: (telephone.push.regler(d if isinstance(d, dict) else {}), telephone.etat())[1])
+
+
+@app.post("/api/telephone/essai")
+def api_essai_telephone():
+    return _reponse(telephone.essai)
 
 
 @app.get("/api/suivi/etat")
@@ -398,6 +529,15 @@ def api_creer_fictif():
                                                  d.get("frais_pct", 0.1), d.get("frais_min", 1)))
 
 
+@app.post("/api/fictifs/compose")
+def api_composer_fictif():
+    d = _corps()
+    lignes = d.get("lignes") or []
+    if any(not NOM_VALIDE.match(str(l.get("ticker", "")).upper()) for l in lignes):
+        return jsonify(erreur="Action invalide."), 400
+    return _action_fictive(lambda: fictifs.composer(d.get("nom"), d.get("capital"), lignes))
+
+
 @app.get("/api/fictifs/<id_>")
 def api_fictif(id_):
     return _action_fictive(lambda: fictifs.detail(id_))
@@ -492,6 +632,88 @@ def lancer_portefeuille():
     return jsonify(id=_lancer(travail))
 
 
+@app.post("/api/optimal")
+def lancer_optimal():
+    try:
+        demande = optimal.valider(_corps())
+    except ValueError as erreur:
+        return jsonify(erreur=str(erreur)), 400
+    return jsonify(id=_lancer(lambda progression: {"optimal": _json_propre(optimal.calculer(**demande, progression=progression))}))
+
+
+_risque = {}          # dernier calcul par portefeuille : le scénario libre s'en sert sans tout recalculer
+
+
+def _lignes_risque(source: str) -> list:
+    if source == "exemple":
+        return risque.fonds_exemple()
+    try:
+        return json.loads(FICHIER_PF.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return []
+
+
+@app.post("/api/risque")
+def lancer_risque():
+    source = "exemple" if _corps().get("source") == "exemple" else "portefeuille"
+    lignes = _lignes_risque(source)
+    cle = json.dumps([[l["ticker"], l.get("montant")] for l in lignes] + [str(date.today())])
+
+    def travail(progression):
+        if _risque.get(source, {}).get("cle") != cle:
+            r = risque.analyser(lignes, progression)
+            contexte = r.pop("_contexte")
+            _risque[source] = {"cle": cle, "contexte": contexte, "resultat": _json_propre({**r, "source": source})}
+        return {"risque": _risque[source]["resultat"]}
+    return jsonify(id=_lancer(travail))
+
+
+@app.post("/api/risque/scenario")
+def scenario_risque():
+    c = _corps()
+
+    def calcul():
+        r = _risque.get(c.get("source"))
+        if not r:
+            raise ValueError("Mesure d'abord le risque du portefeuille.")
+        choc = lambda k, bas, haut: min(max(float(c.get(k) or 0), bas), haut)
+        x = r["contexte"]
+        return risque.stress_libre(x["d"], x["poids"], x["beta"], x["noms"], choc("marche", -0.9, 0.9), choc("dollar", -0.5, 0.5),
+                                   choc("baril", -0.5, 0.5), x["petrole"])
+    return _action_fictive(calcul)
+
+
+@app.post("/api/document")
+def creer_document():
+    """Rapport PDF : « analyse » (une action) ou « risque » (une action, le portefeuille, le fonds d'exemple)."""
+    c = _corps()
+    genre, source = c.get("genre"), c.get("source")
+    theme = "clair" if c.get("theme") == "clair" else "sombre"
+    if genre not in ("analyse", "risque") or source not in ("action", "portefeuille", "exemple") or (genre == "analyse" and source != "action"):
+        return jsonify(erreur="Paramètres invalides"), 400
+    if source == "action":
+        ticker = str(c.get("ticker", "")).strip().upper()
+        if not NOM_VALIDE.match(ticker):
+            return jsonify(erreur="Choisis d'abord une action."), 400
+        sujet = str(c.get("nom") or ticker)[:60]
+        lignes = [{"ticker": ticker, "nom": sujet, "montant": 10_000}]
+    else:
+        lignes, ticker, sujet = _lignes_risque(source), source, "Mon portefeuille" if source == "portefeuille" else "Fonds d'exemple"
+
+    def travail(progression):
+        pdf = documents.produire(genre, lignes, sujet, theme, progression)
+        nom = f"DOC_{genre}_{ticker}_{date.today()}_{theme}"
+        RAPPORTS.mkdir(parents=True, exist_ok=True)
+        (RAPPORTS / f"{nom}.pdf").write_bytes(pdf)
+        return {"nom": nom, "apercu": f"/rapports/{nom}.pdf"}
+    return jsonify(id=_lancer(travail))
+
+
+@app.get("/api/vigie")
+def api_vigie():
+    return _action_fictive(vigie.tableau)
+
+
 @app.get("/api/statut/<id_travail>")
 def statut(id_travail):
     if id_travail not in travaux:
@@ -515,6 +737,10 @@ def contenu_export(format_: str, nom: str) -> bytes:
         if format_ != "xlsx":
             raise ValueError("Export invalide")
         return (RAPPORTS / f"{nom}.xlsx").read_bytes()
+    if nom.startswith("DOC_"):                  # document PDF déjà mis en page
+        if format_ != "pdf":
+            raise ValueError("Export invalide")
+        return (RAPPORTS / f"{nom}.pdf").read_bytes()
     if format_ == "note":                       # note d'analyse d'une page
         with open(RAPPORTS / f"{nom}.pkl", "rb") as f:
             a = pickle.load(f)
@@ -546,6 +772,9 @@ def telecharger(format_, nom):
 
 
 def nom_fichier_export(format_: str, nom: str) -> str:
+    if nom.startswith("DOC_"):                  # DOC_analyse_MC.PA_2026-12-27_sombre -> Analyse complete MC.PA 2026-12-27.pdf
+        _, genre, sujet, jour, *_ = nom.split("_")
+        return f"{'Analyse complete' if genre == 'analyse' else 'Fiche risque'} {sujet} {jour}.pdf"
     return f"{nom}_note.pdf" if format_ == "note" else f"{nom}.{format_}"
 
 
@@ -575,7 +804,17 @@ class Api:
         return chemin
 
 
+PORT = 8479      # toujours le même si possible : la page range ses réglages (thème, halo, musique) par adresse, un port au hasard les ferait oublier
+
+
 def port_libre() -> int:
+    with socket.socket() as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind(("127.0.0.1", PORT))
+            return PORT
+        except OSError:                  # déjà pris (une autre fenêtre de l'app, par exemple)
+            pass
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
@@ -593,6 +832,8 @@ if __name__ == "__main__":
     # Prépare les données de l'accueil en arrière-plan pendant que la fenêtre s'ouvre
     threading.Thread(target=marche.precharger, daemon=True).start()
     base_fondamentale.charger()          # reconstruit la base de ratios si elle a plus d'un jour
+    telephone.demarrer()
+    mobile.demarrer()
     suivi.demarrer_surveillance()        # alertes de la liste de suivi
     port = port_libre()
     adresse = f"http://127.0.0.1:{port}"
@@ -607,7 +848,7 @@ if __name__ == "__main__":
         serveur.join()
     else:
         import webview   # pywebview
-        webview.create_window("Analyse Actions", adresse, width=1300, height=880,
+        webview.create_window("Vigie", adresse, width=1300, height=880,
                               min_size=(900, 600), js_api=Api())
         # Mode privé désactivé : la page garde ses réglages (actions récentes) d'un lancement à l'autre
         UTILISATEUR.mkdir(exist_ok=True)

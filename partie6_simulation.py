@@ -42,10 +42,15 @@ def simuler_gbm(S0: float, mu: float, sigma: float, jours: int = JOURS_PAR_AN,
     """Renvoie une matrice (jours + 1) × n : une colonne = une trajectoire."""
     rng = np.random.default_rng(GRAINE)
     dt = 1 / JOURS_PAR_AN
-    Z = rng.standard_normal((jours, n))                  # R : matrix(rnorm(...))
-    increments = (mu - sigma ** 2 / 2) * dt + sigma * np.sqrt(dt) * Z
-    log_chemins = np.vstack([np.zeros(n), np.cumsum(increments, axis=0)])
-    return S0 * np.exp(log_chemins)
+    chemins = np.zeros((jours + 1, n))                   # un seul tableau, transformé sur place : cinq fois moins de mémoire
+    pas = chemins[1:]
+    rng.standard_normal(out=pas)                         # R : matrix(rnorm(...))
+    pas *= sigma * np.sqrt(dt)
+    pas += (mu - sigma ** 2 / 2) * dt
+    np.cumsum(pas, axis=0, out=pas)
+    np.exp(chemins, out=chemins)
+    chemins *= S0
+    return chemins
 
 
 def resume_simulation(S0: float, finaux: np.ndarray) -> dict:
@@ -182,11 +187,11 @@ def graphique(chemins: np.ndarray, opt: dict, ticker: str, fichier: str) -> None
     # 1. Éventail des trajectoires
     ax1 = fig.add_subplot(g[0, :])
     jours = np.arange(chemins.shape[0])
-    ax1.plot(jours, chemins[:, :100], color="#6EA8FF", alpha=0.08, lw=0.7)
+    ax1.plot(jours, chemins[:, :100], color="#5B9BE0", alpha=0.08, lw=0.7)
     for q, style in [(5, "--"), (50, "-"), (95, "--")]:
-        ax1.plot(jours, np.percentile(chemins, q, axis=1), color="#ECE8DF", ls=style,
+        ax1.plot(jours, np.percentile(chemins, q, axis=1), color="#E9EDE6", ls=style,
                  label=f"Percentile {q} %")
-    ax1.axhline(S0, color="#FF6B5A", lw=0.7)
+    ax1.axhline(S0, color="#EE6A5F", lw=0.7)
     ax1.set_title(f"{ticker} — {chemins.shape[1]:,} trajectoires simulées sur 1 an (GBM)"
                   .replace(",", " "))
     ax1.set_xlabel("Jours de bourse")
@@ -196,8 +201,8 @@ def graphique(chemins: np.ndarray, opt: dict, ticker: str, fichier: str) -> None
     # 2. Distribution du prix final
     ax2 = fig.add_subplot(g[1, 0])
     finaux = chemins[-1]
-    ax2.hist(finaux, bins=80, color="#6EA8FF", alpha=0.7)
-    ax2.axvline(S0, color="#FF6B5A", label=f"Prix actuel ({S0:.0f})")
+    ax2.hist(finaux, bins=80, color="#5B9BE0", alpha=0.7)
+    ax2.axvline(S0, color="#EE6A5F", label=f"Prix actuel ({S0:.0f})")
     ax2.set_title(f"Prix dans 1 an (P(perte) = {(finaux < S0).mean():.0%})")
     ax2.legend(fontsize=8)
 
@@ -207,7 +212,7 @@ def graphique(chemins: np.ndarray, opt: dict, ticker: str, fichier: str) -> None
     valeurs = [prix_binomial(opt["S"], opt["K"], opt["T"], opt["r"], opt["sigma"], "call", n)
                for n in pas]
     ax3.plot(pas, valeurs, lw=1, label="Arbre binomial")
-    ax3.axhline(opt["call"]["Prix"], color="#FF6B5A", ls="--", label="Black-Scholes")
+    ax3.axhline(opt["call"]["Prix"], color="#EE6A5F", ls="--", label="Black-Scholes")
     ax3.set_title("Call ATM 3 mois : convergence binomial → BS")
     ax3.set_xlabel("Nombre de pas")
     ax3.legend(fontsize=8)
