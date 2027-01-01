@@ -24,7 +24,7 @@ import creer_app   # réutilise le dessin de l'icône
 
 PROJET = Path(__file__).parent.resolve()
 NOM = "Analyse Actions"
-VERSION = "2.0"
+VERSION = "2.1"
 TRAVAIL = Path(tempfile.gettempdir()) / "analyse-actions-construction"
 SORTIE = PROJET / "distribution"
 
